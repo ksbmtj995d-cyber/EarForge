@@ -1,0 +1,44 @@
+name: EarForge score timing and native rendering
+on:
+  push:
+    branches: [qualification/partition-earforge-73]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 6545c490eb8a8a93ace75a3560f2ca175e837570
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the application identity and prepare the browser driver
+        working-directory: harness
+        run: |
+          test "$(git -C ../product rev-parse HEAD)" = "6545c490eb8a8a93ace75a3560f2ca175e837570"
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.62.1
+          mkdir -p results
+      - name: Read and play the imported files in an offline native browser
+        working-directory: harness
+        env:
+          EARFORGE_PUBLIC: ${{ github.workspace }}/product
+          EARFORGE_REPORT: ${{ github.workspace }}/harness/results/navigateur.json
+          EARFORGE_COMMIT: 6545c490eb8a8a93ace75a3560f2ca175e837570
+          EARFORGE_EXPECTED_MANIFEST: 13f9bb0189d86df6220b94baf1d5ff5023c1194e592403279aa83ca27430d4a3
+          CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: node qa/partition.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-score-verification
+          path: harness/results/
+          if-no-files-found: error
