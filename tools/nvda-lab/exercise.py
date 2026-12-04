@@ -264,6 +264,16 @@ def run():
             assert not any(k.startswith("earforge-piano-offline:") for k in report["removedCaches"])
             assert not page.locator("#piano-offline-install").is_disabled()
             hear("libération et conservation de la progression", mark, "Votre progression est conservée", seconds=20, required=False)
+            speech_text = log.read_text(encoding="utf-8",errors="replace")
+            if "Loaded synthDriver espeak" not in speech_text:
+                raise AssertionError("The French-capable official eSpeak NG synthesizer was not active")
+            language = re.compile(r"LangChangeCommand \('fr(?:[_-][A-Za-z]+)?'\)")
+            for check in report["speechCheckpoints"]:
+                if check["mode"] == "automatic":
+                    check["frenchSpeechCommand"] = any(language.search(phrase) and folded(check["expected"]) in folded(phrase) for phrase in check["phrases"])
+            if any(not c["frenchSpeechCommand"] for c in report["speechCheckpoints"] if c["mode"]=="automatic"):
+                raise AssertionError("French speech commands are required on each automatic announcement")
+            report["synthesizer"] = "NVDA eSpeak NG"
             if any(not c["matched"] for c in report["speechCheckpoints"]):
                 raise AssertionError("One or more automatic native speech checkpoints did not match")
             browser.close()

@@ -21,6 +21,9 @@ $cfg = @"
 [update]
     autoCheck = False
     askedAllowUsageStats = True
+[speech]
+    synth = espeak
+    autoLanguageSwitching = True
 [documentFormatting]
     reportLandmarks = True
 "@
