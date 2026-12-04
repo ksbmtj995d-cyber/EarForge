@@ -27,7 +27,7 @@ export function readGuitar(bytes, format) {
     const nominal=snap(m.calculateDuration()),duration=Math.max(nominal,writtenExtent[m.index]);
     if(duration!==nominal)warnings.add('Une mesure Guitar Pro dépasse sa capacité annoncée. Les durées écrites de toutes les voix sont conservées et déterminent le début de la mesure suivante.');
     if(duration<=0 || !Number.isInteger(m.timeSignatureNumerator) || !Number.isInteger(m.timeSignatureDenominator)) throw new Error('Durée de mesure Guitar Pro incompatible.');
-    bars.push({tick,duration,n:m.timeSignatureNumerator,d:m.timeSignatureDenominator,implicit:m.isAnacrusis||m.isFreeTime,repeatStart:m.isRepeatStart,repeatCount:m.repeatCount});
+    bars.push({tick,duration,n:m.timeSignatureNumerator,d:m.timeSignatureDenominator,implicit:m.isAnacrusis||m.isFreeTime,pickup:m.isAnacrusis,free:m.isFreeTime,repeatStart:m.isRepeatStart,repeatCount:m.repeatCount});
     if (m.alternateEndings || m.directions?.size) ambiguousForm=true;
     if(m.tripletFeel)effects.add('swing');
     if(m.fermata?.size)effects.add('fermata');

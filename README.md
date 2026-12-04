@@ -2,7 +2,7 @@
 
 Pour commencer, ouvrez « Séance du jour », écoutez l’exemple, puis choisissez une réponse. Le parcours alterne découvertes et révisions : retrouvez les questions à revoir ou choisissez une priorité dans « Réglages ». Vous pouvez y activer le jazz, les styles rythmiques, l’expression, les musiques du monde et les micro-intervalles. Certaines priorités commencent par des bases à préparer. Au fil des questions, vous écoutez le sens d’un intervalle, la basse d’un accord, le contour d’une phrase, une pulsation ou le retour d’une section, dans des contextes variés.
 
-« Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix ne termine pas, vous pouvez lire la consigne et confirmer le départ. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Ce mode s’arrête si la voix ne fonctionne pas. Une écoute seule ne compte pas comme une identification réussie.
+« Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix ne termine pas, vous pouvez lire la consigne et confirmer le départ. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Ce mode s’arrête si la voix ne fonctionne pas. Si la voix s’interrompt, le bilan conserve les écoutes dont la réponse a été annoncée en entier. Arrêter avant la première réponse complète laisse le compteur de séances inchangé.
 
 ## Pratiquer depuis « Plus »
 
