@@ -1,0 +1,95 @@
+name: EarForge Android installation and offline launcher
+on:
+  push:
+    branches: [qualification/android-earforge-70]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile-install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 36
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - name: Resolve exact product commit
+        id: product
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          c = json.load(open('harness/qa-android/candidate.json'))
+          assert re.fullmatch('[0-9a-f]{40}', c['commit']) and re.fullmatch('[0-9a-f]{64}', c['manifest']) and c['version']=='11.70.0'
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('commit='+c['commit'],file=f)
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.product.outputs.commit }}
+          path: application
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Boot a Google Play device and use Chrome
+        timeout-minutes: 31
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p results
+          test "$(git -C application rev-parse HEAD)" = "${{ steps.product.outputs.commit }}"
+          git -C harness rev-parse HEAD >results/harness-commit.txt
+          printf '%s\n' 'system-images;android-35;google_apis_playstore;x86_64' >results/image.txt
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          test -c /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sdkmanager "platform-tools" "emulator" "$(cat results/image.txt)" >results/sdk.log
+          sdkmanager --list_installed >results/sdk-installed.txt
+          export ANDROID_USER_HOME="$RUNNER_TEMP/earforge-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n earforge-play --path "$ANDROID_AVD_HOME/earforge-play.avd" --device pixel_6 -k "$(cat results/image.txt)" >results/avd.log
+          test -s "$ANDROID_AVD_HOME/earforge-play.avd/config.ini"
+          if ! test -s "$ANDROID_AVD_HOME/earforge-play.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/earforge-play.avd" >"$ANDROID_AVD_HOME/earforge-play.ini"
+          fi
+          emulator -list-avds | tee results/avd-list.txt | grep -Fx earforge-play
+          # Prepare the ephemeral runner's adb identity before the Google Play device boots.
+          mkdir -p "$HOME/.android"
+          if ! test -s "$HOME/.android/adbkey"; then
+            adb keygen "$HOME/.android/adbkey" >/dev/null
+          fi
+          export ADB_VENDOR_KEYS="$HOME/.android/adbkey"
+          adb start-server
+          emulator @earforge-play -no-window -no-audio -no-snapshot -accel on -gpu swiftshader_indirect -memory 3072 -cores 2 -no-boot-anim >results/emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
+          for _ in {1..80}; do
+            kill -0 "$emulator_pid" || { cat results/emulator.log; exit 1; }
+            if adb get-state 2>/dev/null | grep -Fx device; then break; fi
+            sleep 2
+          done
+          timeout 10 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          python3 harness/qa-android/android.py application harness/qa-android/candidate.json results
+      - name: Record the native result
+        if: always()
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib, json
+          from pathlib import Path
+          output = Path('results/report.json')
+          if output.exists():
+              data = json.loads(output.read_bytes())
+              fields = ('status','candidate','image','sdk','chrome','launcherPackage','launcherKind','newPackages','originStopped','online','cold','reason','finished')
+              print('EARFORGE_ANDROID_RESULT '+json.dumps({k:data.get(k) for k in fields}, ensure_ascii=True, separators=(',',':')))
+              print('EARFORGE_ANDROID_REPORT_SHA256 '+hashlib.sha256(output.read_bytes()).hexdigest())
+          else:
+              print('Android harness did not reach the native observation.')
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-11-70-android-pwa
+          path: results/
+          if-no-files-found: error
