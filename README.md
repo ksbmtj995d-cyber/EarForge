@@ -12,7 +12,7 @@ Pour jouer sur un morceau, ouvrez « Accompagnement ». Choisissez le style, le 
 
 Dans « Piano technique », un nouveau parcours commence par défaut par sept fondations, du repérage du clavier à la préparation du passage du pouce. Si vous pratiquez déjà une gamme, « Je pratique déjà : vérifier mon réglage » permet de commencer par celle que vous déclarez travailler. « Commencer ce parcours » prépare et lance le premier passage après sa consigne. Pour retrouver un journal existant, choisissez « Reprendre mon parcours ». Les résultats de piano reposent sur votre bilan.
 
-Le « Laboratoire musical » permet de choisir une question précise : suivre une source, repérer un changement de tempo, rappeler une phrase ou retrouver une règle. Dans « Avant de commencer », lisez la tâche attendue. Pour transcrire plusieurs lignes, la reconstruction propose deux à quatre voix, avec saisie texte ou MIDI compatible. Son historique est distinct de la progression d’oreille.
+Le « Laboratoire musical » permet de choisir une question précise : suivre une source, repérer un changement de tempo, rappeler une phrase ou retrouver une règle. Dans « Avant de commencer », lisez la tâche attendue. Dans les questions à écouter, la commande « Écouter » suit la question au clavier. « Retour au laboratoire » vous ramène au bouton de l’atelier que vous venez de quitter. Ouvrez « Vos repères » pour retrouver « Temps de réponse » et la carte de transfert. Pour transcrire plusieurs lignes, la reconstruction propose deux à quatre voix, avec saisie texte ou MIDI compatible. Son historique est distinct de la progression d’oreille.
 
 ## Garder ses données et préparer une séance hors connexion
 

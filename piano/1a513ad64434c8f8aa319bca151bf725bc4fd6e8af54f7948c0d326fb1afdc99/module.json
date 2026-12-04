@@ -1,6 +1,6 @@
 {
   "schema": "piano.earforge.module.v1",
-  "version": "11.66.0",
+  "version": "11.67.0",
   "entry": "integration/view.mjs",
   "program_manifest": {
     "path": "bank/PROGRAM_MANIFEST.json",

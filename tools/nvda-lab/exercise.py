@@ -178,10 +178,116 @@ def run():
             activate(page, "#plus", "Plus")
             activate(page, "#plus-labs", "Laboratoire", expect="Laboratoire musical")
             page.locator("#free-recall-lab").wait_for()
-            catalog = page.locator("[data-tool-id]").evaluate_all("(els) => els.map(e => ({id:e.id, tool:e.dataset.toolId, name:e.getAttribute('aria-label') || e.innerText}))")
+            catalog = page.locator("[data-tool-id]").evaluate_all(
+                "(els) => els.map(e => ({id:e.id, tool:e.dataset.toolId, name:"
+                "e.querySelector('strong')?.textContent.trim() || e.getAttribute('aria-label') || e.innerText.trim()}))")
             report["catalogControls"] = catalog
-            if len(catalog) < 10:
-                raise AssertionError("Laboratory catalog incomplete")
+            expected_tools = set("placement-proof domain-transfer free-recall spatial-threshold tempo-slope-threshold access-latency pulse-grid polyrhythm-grid semantic-dictation midi-performance intonation-context timbre-pitch harmony-voices scene-tracking relational-timing polyphonic-semantics induced-pattern transfer-profile".split())
+            if len(catalog) != 18 or {tool["tool"] for tool in catalog} != expected_tools:
+                raise AssertionError("Expected the 18 named, distinct laboratory destinations")
+            def reveal(selector):
+                control = page.locator(selector)
+                hidden_group = control.evaluate("e => !!e.closest('details:not([open])')")
+                if hidden_group:
+                    summary_selector = "details:has(" + selector + ") > summary"
+                    summary_name = page.locator(summary_selector).inner_text().strip()
+                    activate(page, summary_selector, summary_name)
+
+            def return_to_tool(selector, control="#lab-back"):
+                if control == "#lab-back":
+                    focus_name(page, control, "Retour au laboratoire")
+                else:
+                    name = page.locator(control).inner_text().strip()
+                    focus_name(page, control, name)
+                mark = offset()
+                send(enter)
+                page.locator(selector).wait_for()
+                page.wait_for_function("s => document.activeElement?.matches(s)", arg=selector, timeout=5000)
+                tool_name = page.locator(selector).locator("strong").inner_text()
+                hear("return to " + selector, mark, tool_name)
+                report["actions"].append(dict(action="workshop return focus", selector=selector))
+
+            def native_settings(control_id, target_value, label):
+                selector = "#" + control_id
+                reveal(selector)
+                focus_name(page, selector, label)
+                checkbox = page.locator(selector)
+                if checkbox.is_checked() != target_value:
+                    send(0x20)
+                    page.wait_for_function("([s,v]) => document.querySelector(s).checked === v",
+                                           arg=[selector, target_value])
+                report["actions"].append(dict(action="configure", control=control_id, value=target_value))
+
+            # Use the normal settings while NVDA is on, keeping application narration independent
+            # of the announcements that these tests observe.
+            activate(page, "#back", "Retour")
+            activate(page, "#back", "Retour")
+            activate(page, "#settings", "Réglages")
+            native_settings("session-guidance-setting", False, "Dire la consigne au lancement")
+            native_settings("midi-input", True, "Activer le clavier MIDI")
+            activate(page, "#back", "Retour")
+            activate(page, "#plus", "Plus")
+            activate(page, "#plus-labs", "Laboratoire", expect="Laboratoire musical")
+            # Allow the isolated browser to enumerate its actual MIDI devices.
+            # There are no simulated or injected notes.
+            page.context.grant_permissions(["midi"], origin=url.rstrip("/"))
+
+            for tool in catalog:
+                selector = "#" + tool["id"]
+                reveal(selector)
+                mark = activate(page, selector, tool["name"])
+                page.locator("#lab-back").wait_for()
+                title = page.locator("main h1").inner_text()
+                hear("workshop heading " + tool["tool"], mark, title)
+                if tool["tool"] == "access-latency":
+                    # 'H' is intercepted by NVDA's browse mode, traversing virtual document headings.
+                    mark = offset()
+                    send(0x48)
+                    hear("diagnostic reading by heading", mark, "Mesures disponibles", mode="NVDA browse mode H")
+                    return_to_tool(selector, "#lab-done")
+                elif tool["tool"] == "midi-performance":
+                    mark = activate(page, "#lab-start", "Démarrer")
+                    page.wait_for_function("() => !!document.querySelector('#lab-settings') || !!document.querySelector('#lab-listen')", timeout=25000)
+                    if page.locator("#lab-settings").count():
+                        title = page.locator("h1").inner_text()
+                        reason = page.locator("#lab-instructions").inner_text().split(".")[0]
+                        hear("MIDI unavailable heading", mark, title)
+                        hear("MIDI unavailable reason", mark, reason)
+                        report["midi"] = {"title": title, "reason": reason}
+                        return_to_tool(selector, "#lab-done")
+                    else:
+                        raise AssertionError("Runner has a real MIDI input; no MIDI performance was played")
+                else:
+                    return_to_tool(selector)
+            report["catalogJourneysCompleted"] = len(catalog)
+
+            # Complete the 12-question listening and choice probe, using both rendering paths.
+            selector = "#domain-transfer-lab"
+            reveal(selector)
+            activate(page, selector, "Reconnaître avec d’autres sons")
+            activate(page, "#lab-start", "Démarrer")
+            choice = '[data-domain="same"]'
+            for index in range(12):
+                page.locator("#lab-listen").wait_for()
+                focus_name(page, "#lab-listen", "Écouter")
+                send(enter)
+                if index == 0:
+                    page.wait_for_function("() => document.querySelector('#lab-audio-stop')?.getAttribute('aria-disabled') === 'false'")
+                    send(tab)
+                    page.wait_for_function("() => document.activeElement?.id === 'lab-audio-stop'")
+                page.wait_for_function("s => !document.querySelector(s).disabled", arg=choice)
+                if index == 0:
+                    if not page.evaluate("() => document.activeElement?.id === 'lab-audio-stop'"):
+                        raise AssertionError("The response stole focus moved during playback")
+                    report["focusDuringPlayback"] = "Windows Tab reached Stop; Stop retained focus after listening"
+                mark = activate(page, choice, "Même hauteur")
+                page.locator("#lab-next").wait_for()
+                feedback = page.locator("#lab-feedback-message").inner_text().strip().rstrip(".")
+                hear("choice feedback " + str(index+1), mark, feedback)
+                mark = activate(page, "#lab-next", page.locator("#lab-next").inner_text().strip())
+            hear("listening probe result", mark, "Transfert mesuré")
+            return_to_tool(selector, "#lab-done")
+            report["choiceTrialsCompleted"] = 12
             activate(page, "#free-recall-lab", "Rappel libre", expect="Rappel libre")
             activate(page, "#lab-start", "Démarrer")
             page.locator("#lab-listen").wait_for()
@@ -211,11 +317,38 @@ def run():
             mark = activate(page, "#recall-skip", "Je ne sais pas")
             hear("answer feedback", mark, "Question passée")
             focus_name(page, "#recall-next", "Question suivante")
-            activate(page, "#lab-cancel", "Retour au laboratoire")
-            page.locator("#free-recall-lab").wait_for()
-            report["finalFocus"] = page.evaluate("() => ({id:document.activeElement.id, text:document.activeElement.textContent.slice(0,150)})")
-            if report["finalFocus"]["id"] != "free-recall-lab":
-                raise AssertionError("Returning to the catalog did not restore the invoking workshop")
+            # Enter an actual typed response on the next task with Windows keystrokes.
+            activate(page, "#recall-next", "Question suivante")
+            activate(page, "#lab-listen", "Écouter")
+            page.wait_for_function("() => !document.querySelector('#free-recall-input')?.disabled", timeout=45000)
+            focus_name(page, "#free-recall-input", "Votre réponse")
+            for key in [0x35, 0x20, 0x34, 0x20, 0x32, 0x20, 0x33, 0x20, 0x32, 0x20, 0x31]:
+                send(key)
+            if page.locator("#free-recall-input").input_value() != "5 4 2 3 2 1":
+                raise AssertionError("The typed answer did not reach the actual input")
+            mark = activate(page, "#free-recall-submit", "Valider")
+            hear("typed answer", mark, "Réponse correcte")
+            report["typedFreeRecall"] = "5 4 2 3 2 1"
+            # Complete the remaining free-recall prompts. The first response was deliberately skipped.
+            # Read the actual result transition and its distinct return control.
+            total_recall = 2
+            while True:
+                if total_recall > 20:
+                    raise AssertionError("Free-recall sequence did not terminate")
+                button = page.locator("#recall-next")
+                finishing = "résultat" in button.inner_text().lower()
+                mark = activate(page, "#recall-next", button.inner_text().strip())
+                if finishing:
+                    hear("free-recall final score", mark, "Rappel global")
+                    break
+                page.locator("#lab-listen").wait_for()
+                activate(page, "#lab-listen", "Écouter")
+                page.wait_for_function("() => !document.querySelector('#free-recall-input')?.disabled", timeout=45000)
+                activate(page, "#recall-skip", "Je ne sais pas")
+                page.locator("#recall-next").wait_for()
+                total_recall += 1
+            return_to_tool("#free-recall-lab", "#lab-done")
+            report["freeRecallTrialsCompleted"] = total_recall
             browser.close()
         report["status"] = "PASS"
     except Exception:
@@ -223,6 +356,9 @@ def run():
     finally:
         server.shutdown()
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+        for check in report["speechCheckpoints"]:
+            print("NVDA-CHECK " + json.dumps({k: check[k] for k in ("stage","mode","expected","matched")}, ensure_ascii=True))
+        print("NVDA-SCOPE " + json.dumps({k: report[k] for k in ("identity","version","publicManifestSha256","catalogJourneysCompleted","choiceTrialsCompleted","freeRecallTrialsCompleted","midi","focusDuringPlayback") if k in report}, ensure_ascii=True))
         print(json.dumps({"status": report["status"], "version": report["version"],
                           "speechChecks": len(report["speechCheckpoints"]),
                           "failure": report.get("failure")}, ensure_ascii=True))
