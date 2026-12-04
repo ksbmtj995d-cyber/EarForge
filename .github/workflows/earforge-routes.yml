@@ -1,0 +1,56 @@
+name: EarForge offline reader and public journeys
+on:
+  push:
+    branches: [qualification/parcours-earforge-71]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: product
+          ref: f1581131e8f39e8ea1a4ca0cccf412b9e293c60d
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check product and install pinned browser
+        working-directory: harness
+        run: |
+          test "$(git -C ../product rev-parse HEAD)" = "$(node -p 'require("./qa/candidate.json").commit')"
+          mkdir -p results
+          npm install --no-save --no-audit --no-fund playwright@1.62.1 @sparticuz/chromium@158.0.0
+          CHROME=$(node --input-type=module -e 'import chromium from "@sparticuz/chromium";console.log(await chromium.executablePath())')
+          "$CHROME" --version > results/chromium.txt
+          echo "CHROMIUM_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          echo "RESULTS=$PWD/results" >> "$GITHUB_ENV"
+          echo "EARFORGE_PUBLIC=$(cd ../product && pwd)" >> "$GITHUB_ENV"
+      - name: Compare cache bytes, stop origin, import and play MIDI and Guitar Pro
+        working-directory: harness
+        run: node qa/check.cjs cache
+      - name: Traverse 31 routes in six successive browser processes
+        if: always() && env.CHROMIUM_EXECUTABLE != ''
+        working-directory: harness
+        run: node qa/check.cjs routes
+      - name: Exercise 28 application actions
+        if: always() && env.CHROMIUM_EXECUTABLE != ''
+        working-directory: harness
+        run: node qa/check.cjs actions
+      - name: Exercise 16 branches
+        if: always() && env.CHROMIUM_EXECUTABLE != ''
+        working-directory: harness
+        run: node qa/check.cjs branches
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-public-journeys
+          path: harness/results/
+          if-no-files-found: error
