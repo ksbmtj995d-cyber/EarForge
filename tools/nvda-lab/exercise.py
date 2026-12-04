@@ -63,10 +63,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.71.0" or report["publicManifestSha256"] != "0dcb2e85b81d4a2f20cd562bb160fbe44b45aaa0c7e75286fd260e2ea4ee6501":
+    if report["version"] != "11.72.0" or report["publicManifestSha256"] != "4da23f93c27a67a0e571e76b3375408326c1bcb897f1132c34cca78e2c1b1ad8":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "f1581131e8f39e8ea1a4ca0cccf412b9e293c60d" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "358df38953091f29f836c325811b45873468a9f6" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -287,7 +287,33 @@ def run():
                 report["nativeStatus"]=page.locator("#score-status").inner_text()
                 report["scoreUnit"]={"first":first[:110],"next":second[:110],"text":passage[:200],"htmlLang":page.locator("html").get_attribute("lang")}
                 assert report["scoreUnit"]["htmlLang"]=="fr"
-            for name,journey in [("unités de dictée de partition",score_units)]:
+            def midi_retour():
+                page.goto(home_url, wait_until="load")
+                page.locator("#plus").wait_for()
+                activate(page,"#plus","Plus")
+                activate(page,"#plus-labs","Laboratoire musical")
+                page.locator("#midi-lab").wait_for(state="attached")
+                group="#lab-categories details:has(#midi-lab) > summary"
+                if not page.locator("#midi-lab").is_visible():
+                    activate(page,group,"Avec un instrument")
+                activate(page,"#midi-lab","Performance MIDI")
+                activate(page,"#lab-start","Démarrer")
+                activate(page,"#lab-settings","Ouvrir les réglages")
+                page.wait_for_function("()=>document.activeElement.id==='midi-input'")
+                focus_name(page,"#midi-input","Activer le clavier MIDI")
+                send(0x20)
+                page.wait_for_function("()=>document.querySelector('#midi-input').checked")
+                activate(page,"#back","Retour à l’atelier")
+                page.locator("#lab-start").wait_for()
+                assert page.locator("h1").inner_text()=="Performance MIDI"
+                activate(page,"#lab-back","Retour au laboratoire")
+                page.wait_for_function("()=>document.activeElement.id==='midi-lab'")
+                focus_name(page,"#midi-lab","Performance MIDI")
+                activate(page,"#back","Retour au menu Plus")
+                page.wait_for_function("()=>document.activeElement.id==='plus-labs'")
+                focus_name(page,"#plus-labs","Laboratoire musical")
+                report["retourMIDI"]={"inputFocus":"midi-input","workshop":"Performance MIDI","menuFocus":"plus-labs","inputChecked":True}
+            for name,journey in [("unités de dictée de partition",score_units),("retour MIDI au clavier",midi_retour)]:
                 try:
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
