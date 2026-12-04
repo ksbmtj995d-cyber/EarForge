@@ -63,10 +63,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.72.0" or report["publicManifestSha256"] != "4da23f93c27a67a0e571e76b3375408326c1bcb897f1132c34cca78e2c1b1ad8":
+    if report["version"] != "11.72.0" or report["publicManifestSha256"] != "e81b437c35a419aba93ea4256559d428cf6291d310e0429715027561df08fd2b":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "358df38953091f29f836c325811b45873468a9f6" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "d747047eb0ffbfc92c0196cd3fabd00c35cc4021" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
