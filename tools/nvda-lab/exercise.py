@@ -73,7 +73,14 @@ def run():
     report["input"] = "Operating-system keyboard events on the foreground Edge window"
     report["speechSource"] = "Official NVDA speech.speech.speak, level IO Speaking sequences"
     report["identity"] = json.loads((base / "identity.json").read_text(encoding="utf-8-sig"))
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(site.parent)))
+    class QualificationServer(ThreadingHTTPServer):
+        request_queue_size = 128
+
+    class PublicAssets(SimpleHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs":"text/javascript", ".js":"text/javascript", ".webmanifest":"application/manifest+json"}
+
+    server = QualificationServer(("127.0.0.1", 0), partial(PublicAssets, directory=str(site.parent)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     user32 = ctypes.windll.user32
     user32.GetForegroundWindow.restype = wintypes.HWND
@@ -213,6 +220,12 @@ def run():
             page = context.pages[0] if context.pages else context.new_page()
             page.set_default_timeout(15000)
             report["browserVersion"] = browser.version
+            report["diagnostics"] = {"consoleErrors":[],"pageErrors":[],"requestFailures":[],"httpErrors":[]}
+            diagnostic = report["diagnostics"]
+            page.on("console", lambda line: diagnostic["consoleErrors"].append(line.text) if line.type=="error" else None)
+            page.on("pageerror", lambda error: diagnostic["pageErrors"].append(str(error)))
+            page.on("requestfailed", lambda request: diagnostic["requestFailures"].append({"url":request.url,"reason":request.failure}))
+            page.on("response", lambda reply: diagnostic["httpErrors"].append({"url":reply.url,"status":reply.status}) if reply.status>=400 else None)
             url = f"http://127.0.0.1:{server.server_port}/EarForge/"
             page.goto(url, wait_until="load")
             page.bring_to_front()
