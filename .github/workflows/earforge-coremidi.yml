@@ -1,0 +1,43 @@
+name: EarForge macOS CoreMIDI
+on:
+  push:
+    branches: [qualification/coremidi-11-68]
+permissions:
+  contents: read
+jobs:
+  coremidi:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: bench
+          persist-credentials: false
+      - id: product
+        name: Resolve tested release commit
+        run: |
+          set -eu
+          ref=$(head -n 1 bench/qa/midi/product.txt)
+          test ${#ref} -eq 40
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          path: product
+          persist-credentials: false
+          ref: ${{ steps.product.outputs.ref }}
+      - name: Build two native MIDI sources
+        run: |
+          set -eu
+          xcrun clang -O2 -Wno-deprecated-declarations bench/qa/midi/ports.c -framework CoreFoundation -framework CoreMIDI -o "$RUNNER_TEMP/earforge-ports"
+          npm install --prefix "$RUNNER_TEMP/midi-node" --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+      - name: Exercise Web MIDI against CoreMIDI
+        env:
+          PRODUCT_SHA: ${{ steps.product.outputs.ref }}
+        run: |
+          set -eu
+          NODE_PATH="$RUNNER_TEMP/midi-node/node_modules" NATIVE_PORTS="$RUNNER_TEMP/earforge-ports" node bench/qa/midi/coremidi.cjs "$GITHUB_WORKSPACE/product" "$RUNNER_TEMP/coremidi.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coremidi-report
+          path: ${{ runner.temp }}/coremidi.json
