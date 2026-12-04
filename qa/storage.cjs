@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright'),zlib=require('node:zlib');
 const product=path.resolve(process.env.EARFORGE_PUBLIC);
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
-const candidate='d747047eb0ffbfc92c0196cd3fabd00c35cc4021',manifestSHA='e81b437c35a419aba93ea4256559d428cf6291d310e0429715027561df08fd2b';
+const candidate='6545c490eb8a8a93ace75a3560f2ca175e837570',manifestSHA='13f9bb0189d86df6220b94baf1d5ff5023c1194e592403279aa83ca27430d4a3';
 const commit=require('node:child_process').execFileSync('git',['-C',product,'rev-parse','HEAD'],{encoding:'utf8'}).trim();assert.equal(commit,candidate);
 const rawManifest=fs.readFileSync(path.join(product,'INTEGRITE.json'));assert.equal(sha(rawManifest),manifestSHA);
 const entries=JSON.parse(rawManifest).files,loader=fs.readFileSync(path.join(product,'loader.js'));assert.equal(sha(loader),entries.find(r=>r.path==='loader.js').sha256);
