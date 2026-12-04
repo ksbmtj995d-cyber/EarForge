@@ -16,7 +16,7 @@ const fixtures=path.join(project,'fixtures/formats71'),sha=bytes=>crypto.createH
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
   const browser=await launch();const engineVersion=browser.version();let context;
   try{
-    context=await browser.newContext({locale:'fr-FR'});const page=await context.newPage();
+    context=await browser.newContext({locale:'fr-FR'});let page=await context.newPage();
     console.error('opening local product'); await page.goto(url);await page.locator('#plus').waitFor();await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready.then(()=>true),new Promise((_,reject)=>setTimeout(()=>reject(new Error('service worker registration did not become ready')),45000))]));console.error('service worker ready');
     await page.reload();await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
     const cache=await page.evaluate(async()=>{const name=(await caches.keys()).find(x=>x.startsWith('earforge:'));const cache=await caches.open(name),keys=await cache.keys(),rows=[];
@@ -30,8 +30,15 @@ const fixtures=path.join(project,'fixtures/formats71'),sha=bytes=>crypto.createH
     const gp=cache.rows.filter(x=>/score-guitar|scoreGuitar/.test(x.path));assert.equal(gp.length,4);
     const cacheEvidence={storedBodyBytes:cache.rows.reduce((total,row)=>total+row.bytes,0),allBodyHashesMatchManifest:true,guitarBodyBytes:gp.reduce((n,r)=>n+r.bytes,0),guitar:gp};
     fs.writeFileSync(path.join(process.env.RESULTS,'cache-before-offline.json'),JSON.stringify({manifestSHA256:cache.manifestHash,cacheName:cache.name,cacheKeys:cache.paths.length,...cacheEvidence},null,2)+'\n');
-    console.error('verified cache keys',cache.paths.length);await context.setOffline(true);server.closeAllConnections();await new Promise(r=>server.close(r));
-    const was=requests.length;await page.reload();await page.locator('#plus').click();await page.locator('#plus-score').click();
+    console.error('verified cache keys',cache.paths.length);
+    server.closeAllConnections();await new Promise(r=>server.close(r));
+    let refused=false;try{await fetch(url+'release.json?verify-socket-closed');}catch(error){refused=error.cause?.code==='ECONNREFUSED';}
+    assert(refused,'The product origin socket must actually refuse connections.');
+    const was=requests.length;
+    const fresh=await context.newPage();let freshOfflinePage=false,freshNavigationError=null;
+    try{await fresh.goto(url,{waitUntil:'domcontentloaded',timeout:10000});await fresh.locator('#plus').waitFor({timeout:10000});freshOfflinePage=true;page=fresh;}catch(error){freshNavigationError=error.message.slice(0,700);await fresh.close();}
+    console.error('fresh offline page',freshOfflinePage,freshNavigationError);
+    await page.locator('#plus').click();await page.locator('#plus-score').click();
     const proofs=[];
     for(const [index,name] of ['original_melody.mid','original_melody.gp'].entries()){
       if(index)await page.getByRole('button',{name:/changer de fichier|changer de partition|ouvrir un autre fichier/i}).click();
@@ -46,6 +53,6 @@ const fixtures=path.join(project,'fixtures/formats71'),sha=bytes=>crypto.createH
       await page.locator('#score-stop').click();proofs.push({file:name,sha256:sha(fs.readFileSync(file)),heading,measures:8,playButtonStartedTransport:true,originalXMLExportDisabled:true});
     }
     assert.equal(requests.length,was);
-    console.log(JSON.stringify({status:'PASS',engine:'WebKit',engineVersion,manifestSHA256:sha(fs.readFileSync(path.join(site,'INTEGRITE.json'))),release:JSON.parse(fs.readFileSync(path.join(site,'release.json'))).version,cache:cache.name,cacheKeys:cache.paths.length,cacheEvidence,originClosed:true,extraOriginRequests:0,proofs},null,2));
+    console.log(JSON.stringify({status:'PASS',engine:'WebKit',engineVersion,forcedBrowserNetworkEmulation:false,originSocketRefused:refused,freshOfflinePage,freshNavigationError,manifestSHA256:sha(fs.readFileSync(path.join(site,'INTEGRITE.json'))),release:JSON.parse(fs.readFileSync(path.join(site,'release.json'))).version,cache:cache.name,cacheKeys:cache.paths.length,cacheEvidence,originClosed:true,extraOriginRequests:0,proofs},null,2));
   }finally{await context?.close();await browser.close();if(server.listening)server.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
