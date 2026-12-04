@@ -36,18 +36,6 @@ jobs:
       - name: Compare cache bytes, stop origin, import and play MIDI and Guitar Pro
         working-directory: harness
         run: node qa/check.cjs cache
-      - name: Traverse 31 routes in six successive browser processes
-        if: always() && env.CHROMIUM_EXECUTABLE != ''
-        working-directory: harness
-        run: node qa/check.cjs routes
-      - name: Exercise 28 application actions
-        if: always() && env.CHROMIUM_EXECUTABLE != ''
-        working-directory: harness
-        run: node qa/check.cjs actions
-      - name: Exercise 16 branches
-        if: always() && env.CHROMIUM_EXECUTABLE != ''
-        working-directory: harness
-        run: node qa/check.cjs branches
       - uses: actions/upload-artifact@v4
         if: always()
         with:

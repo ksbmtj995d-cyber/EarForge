@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), http=require('node:http'), crypto=require('node:crypto');
 const {launch}=require('./runtime.cjs');
 const project=__dirname,site=path.resolve(process.env.EARFORGE_PUBLIC||path.join(project,'public'));
-const fixtures=path.join(project,'tests/fixtures/formats71'),sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+const fixtures=path.join(project,'fixtures/formats71'),sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 (async()=>{
   const requests=[];
   const server=http.createServer((req,res)=>{
