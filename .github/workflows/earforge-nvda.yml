@@ -1,14 +1,14 @@
 name: EarForge — Dictée de partitions avec NVDA
 on:
   push:
-    branches: [qualification/nvda-earforge-72]
+    branches: [qualification/nvda-earforge-73]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   nvda:
     env:
-      EARFORGE_CANDIDATE: 'd747047eb0ffbfc92c0196cd3fabd00c35cc4021'
+      EARFORGE_CANDIDATE: '6545c490eb8a8a93ace75a3560f2ca175e837570'
     runs-on: windows-2025
     timeout-minutes: 22
     steps:
@@ -24,8 +24,8 @@ jobs:
       - name: Verify Git tree
         shell: bash
         run: |
-          test "$(git -C application rev-parse HEAD)" = "d747047eb0ffbfc92c0196cd3fabd00c35cc4021"
-          test "$(git -C application rev-parse HEAD^{tree})" = "ddc62d6496c7738856819c0565605db5b17e99d8"
+          test "$(git -C application rev-parse HEAD)" = "6545c490eb8a8a93ace75a3560f2ca175e837570"
+          test "$(git -C application rev-parse HEAD^{tree})" = "cd0d99f39e1fcd1582e331d320acef51701c7c2a"
       - name: Install the browser automation client
         run: python -m pip install --disable-pip-version-check playwright==1.58.0
       - name: Start the official portable NVDA
@@ -38,7 +38,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nvda-11-72-partition
+          name: nvda-11-73-partition
           path: |
             ${{ runner.temp }}/earforge-nvda/report.json
             ${{ runner.temp }}/earforge-nvda/speech.log

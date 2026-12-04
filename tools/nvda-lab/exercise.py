@@ -63,10 +63,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.72.0" or report["publicManifestSha256"] != "e81b437c35a419aba93ea4256559d428cf6291d310e0429715027561df08fd2b":
+    if report["version"] != "11.73.0" or report["publicManifestSha256"] != "13f9bb0189d86df6220b94baf1d5ff5023c1194e592403279aa83ca27430d4a3":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "d747047eb0ffbfc92c0196cd3fabd00c35cc4021" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "6545c490eb8a8a93ace75a3560f2ca175e837570" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -313,7 +313,31 @@ def run():
                 page.wait_for_function("()=>document.activeElement.id==='plus-labs'")
                 focus_name(page,"#plus-labs","Laboratoire musical")
                 report["retourMIDI"]={"inputFocus":"midi-input","workshop":"Performance MIDI","menuFocus":"plus-labs","inputChecked":True}
-            for name,journey in [("unités de dictée de partition",score_units),("retour MIDI au clavier",midi_retour)]:
+            def mains_libres():
+                page.add_init_script("""Object.defineProperty(window,'speechSynthesis',{value:{
+                    getVoices(){return []},addEventListener(){},resume(){},cancel(){},
+                    speak(u){window.voixEnCours=u;u.onstart?.()}
+                }})""")
+                page.goto(home_url,wait_until="load")
+                page.locator("#hands").wait_for()
+                activate(page,"#hands","Mains libres")
+                focus_name(page,"#hs","Temps pour répondre")
+                activate(page,"#go","Démarrer")
+                page.wait_for_function("()=>window.voixEnCours?.text && document.activeElement.tagName==='H1'")
+                activate(page,"#stop","Arrêter")
+                page.wait_for_function("()=>document.activeElement.id==='home-title'")
+                focus_name(page,"#home-title","EarForge")
+                activate(page,"#hands","Mains libres")
+                activate(page,"#go","Démarrer")
+                page.wait_for_function("()=>!!window.voixEnCours?.onerror && !!document.getElementById('stop')")
+                mark=offset()
+                page.evaluate("()=>window.voixEnCours.onerror({error:'synthesis-failed'})")
+                page.locator("#go").wait_for()
+                page.wait_for_function("()=>document.activeElement.tagName==='H1'")
+                hear("récupération après interruption de voix",mark,"Testez la voix",mode="NVDA status announcement")
+                focus_name(page,"h1","Mains libres")
+                report["mainsLibres"]={"stopFocus":"home-title","voiceFailureFocus":"H1","webSpeechHeld":True}
+            for name,journey in [("unités de dictée de partition",score_units),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres)]:
                 try:
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
