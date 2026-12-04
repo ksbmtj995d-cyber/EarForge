@@ -28,11 +28,20 @@ mutex=threading.Lock()
 stopped=False
 
 class Product(http.server.BaseHTTPRequestHandler):
+    protocol_version='HTTP/1.1'
     def do_GET(self):
         url=urllib.parse.urlsplit(self.path).path
         if not url.startswith('/EarForge/'):
             self.send_error(404);return
         rel=urllib.parse.unquote(url[len('/EarForge/'):]) or 'index.html'
+        qa=self.server.server_port in (8767,8768)
+        if qa and rel in ('qa-replay.html','qa-diagnostic.js'):
+            if rel=='qa-replay.html':
+                data=(root/'index.html').read_bytes().replace(b'<script src="./loader.js"', b'<script src="./qa-diagnostic.js"></script><script src="./loader.js"')
+                mime='text/html;charset=utf-8'
+            else:
+                data=(root/'qa-ios/diagnostic.js').read_bytes();mime='application/javascript'
+            self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data);return
         if rel not in entries and rel!='INTEGRITE.json':
             self.send_error(404);return
         data=(root/rel).read_bytes()
@@ -40,18 +49,37 @@ class Product(http.server.BaseHTTPRequestHandler):
         types={'.js':'application/javascript','.mjs':'application/javascript','.html':'text/html;charset=utf-8','.webmanifest':'application/manifest+json','.css':'text/css','.json':'application/json','.png':'image/png'}
         self.send_response(200);self.send_header('Content-Type',types.get(suffix,'application/octet-stream'))
         self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers()
-        with mutex:requests.append(rel)
+        with mutex:
+            requests.append(rel)
+            with (results/'requests.jsonl').open('a') as log: log.write(json.dumps({'time':time.time(),'port':self.server.server_port,'file':rel})+'\n')
         self.wfile.write(data)
+    def do_POST(self):
+        port=self.server.server_port
+        if port not in (8767,8768) or self.path!='/EarForge/qa-observations':
+            self.send_error(404);return
+        body=self.rfile.read(min(65536,int(self.headers['Content-Length'])))
+        event=json.loads(body)
+        with mutex:
+            with (results/f'diag-{port}.jsonl').open('a') as f:f.write(json.dumps(event)+'\n')
+            if event.get('ready') or event.get('failed'):(results/f'diag-{port}-terminal').write_text(str(event.get('ready')))
+        self.send_response(204);self.send_header('Content-Length','0');self.end_headers()
     def log_message(self,*args):pass
 
 class Origin(http.server.ThreadingHTTPServer):
     daemon_threads=True
+    request_queue_size=64
 origin=Origin(('127.0.0.1',8765),Product)
 tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls_path=pathlib.Path(os.environ['TEST_TLS_DIR'])
 tls.load_cert_chain(tls_path/'leaf.pem',tls_path/'leaf.key')
-origin.socket=tls.wrap_socket(origin.socket,server_side=True)
+origin.socket=tls.wrap_socket(origin.socket,server_side=True,do_handshake_on_connect=False)
 threading.Thread(target=origin.serve_forever,daemon=True).start()
+class PriorTransport(Product):
+    protocol_version='HTTP/1.0'
+for diagnostic_port in (8767,8768):
+    replay=Origin(('127.0.0.1',diagnostic_port),PriorTransport if diagnostic_port==8767 else Product)
+    replay.socket=tls.wrap_socket(replay.socket,server_side=True,do_handshake_on_connect=diagnostic_port==8767)
+    threading.Thread(target=replay.serve_forever,daemon=True).start()
 class Control(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         global stopped

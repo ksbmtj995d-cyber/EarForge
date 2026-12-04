@@ -15,11 +15,14 @@ if [[ -n "$qa_xcode" ]]; then export DEVELOPER_DIR="$qa_xcode"; fi
 xcodebuild -version >qa-ios/results/xcode.txt
 xcrun simctl list -j devices available >qa-ios/results/devices.json
 SIM_ID=$(python3 - <<'PY'
-import json,re
+import json,re,os
 j=json.load(open('qa-ios/results/devices.json'))
 def version(key):return tuple(map(int,re.search(r'iOS-([0-9-]+)',key)[1].split('-')))
 devices=[(version(k),r['name'],r['udid']) for k,rows in j['devices'].items() if re.search(r'iOS-[0-9-]+$',k) for r in rows if r.get('isAvailable') and r['name'].startswith('iPhone')]
 assert devices,'No iPhone simulator in the selected Xcode'
+target=tuple(map(int,os.environ['QA_IOS_RUNTIME'].split('.')))
+devices=[dev for dev in devices if dev[0]==target]
+assert devices,'The stated simulator runtime is unavailable'
 winner=max(devices,key=lambda x:(x[0],x[1].endswith(' Pro'),x[1]))
 json.dump({'runtime':winner[0],'model':winner[1],'udid':winner[2]},open('qa-ios/results/simulator.json','w'))
 print(winner[2])
@@ -57,8 +60,21 @@ openssl x509 -in "$TEST_TLS_DIR/root.pem" -outform DER -out "$TEST_TLS_DIR/root.
 xcrun simctl keychain "$SIM_ID" add-root-cert "$TEST_TLS_DIR/root.cer"
 python3 qa-ios/server.py >qa-ios/results/server.log 2>&1 &
 qa_server=$!
-trap 'kill "$qa_server" 2>/dev/null || true' EXIT
+finish() {
+  if [[ "$QA_IOS_RUNTIME" == "26.2" ]]; then
+    for port in 8767 8768; do
+      xcrun simctl openurl "$SIM_ID" "https://127.0.0.1:$port/EarForge/qa-replay.html" || true
+      for _ in {1..65}; do
+        [[ -f "qa-ios/results/diag-$port-terminal" ]] && break
+        sleep 1
+      done
+    done
+  fi
+  kill "$qa_server" 2>/dev/null || true
+}
+trap finish EXIT
 for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done
+xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/
 (cd qa-ios && xcodegen generate)
 xcodebuild -project qa-ios/EarForgeInstall.xcodeproj -scheme EarForgeInstall -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO -resultBundlePath qa-ios/results/Install.xcresult test CODE_SIGNING_ALLOWED=NO | tee qa-ios/results/xctest.log
 python3 - <<'PY'
