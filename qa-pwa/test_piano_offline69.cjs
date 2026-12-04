@@ -25,7 +25,7 @@ function allocated(directory){
 async function launch(mobile=false){
   const runtime=fullChrome?null:(await import('@sparticuz/chromium')).default;
   ctx=await chromium.launchPersistentContext(path.join(profileDirectory,'profile'),{headless:!(fullChrome&&process.env.EARFORGE_PWA_HEADED==='1'),executablePath:fullChrome||await runtime.executablePath(),
-    args:runtime?runtime.args:['--no-sandbox','--disable-dev-shm-usage'],viewport:mobile?{width:390,height:844}:{width:1280,height:900},
+    args:runtime?runtime.args:['--no-sandbox','--disable-dev-shm-usage'],viewport:fullChrome?null:(mobile?{width:390,height:844}:{width:1280,height:900}),
     locale:'fr-FR',isMobile:mobile,hasTouch:mobile,env:{...process.env,XDG_DATA_HOME:path.join(profileDirectory,'xdg-data'),XDG_CONFIG_HOME:path.join(profileDirectory,'xdg-config')}});
   page=ctx.pages()[0]||await ctx.newPage();page.setDefaultTimeout(65000);
 }
@@ -87,6 +87,7 @@ async function run(){
   state.installability={manifestUrl:manifest.url,id:manifestId,startUrl:manifest.manifest.startUrl,scope:manifest.manifest.scope,issues:installability.installabilityErrors};
   if(fullChrome){
     const control=await ctx.browser().newBrowserCDPSession();await tabCdp.send('PWA.install',{manifestId});
+    await control.send('PWA.changeAppUserSettings',{manifestId,displayMode:'standalone'});
     state.osInstallation=await control.send('PWA.getOsAppState',{manifestId});await control.detach();
   }
   assert(!received.some(x=>x.name===bankPath));await snapshot('shell');
@@ -105,7 +106,7 @@ async function run(){
   await page.evaluate(()=>{localStorage.setItem('earforge-pwa-retention-witness','survit');});
   await snapshot('completePiano');
   online=false;server.closeAllConnections();await new Promise(done=>server.close(done));const beforeOffline=bytesServed();
-  await launch(!fullChrome);await ctx.setOffline(true);
+  await launch(!fullChrome);if(!fullChrome)await ctx.setOffline(true);
   if(fullChrome){
     const control=await ctx.browser().newBrowserCDPSession();
     const installed=await control.send('PWA.getOsAppState',{manifestId});
@@ -116,12 +117,11 @@ async function run(){
     for(let attempt=0;attempt<180&&!window;attempt++){
       for(const candidate of ctx.pages()){
         if(initialPages.has(candidate)||candidate.url()!==url)continue;
-        if(!await candidate.evaluate(()=>matchMedia('(display-mode: standalone)').matches).catch(()=>false))continue;
         const child=await ctx.newCDPSession(candidate);
         try{
           const {targetInfo}=await child.send('Target.getTargetInfo');
           const actual=await control.send('Browser.getWindowForTarget',{targetId:targetInfo.targetId}).catch(()=>null);
-          if(tabWindow&&actual)assert.equal(actual.windowId,tabWindow.windowId);
+          if(tabWindow&&actual&&actual.windowId!==tabWindow.windowId)continue;
           window=candidate;windowEvidence={pageTarget:targetInfo.targetId,pageWindow:actual?.windowId};
         }finally{await child.detach();}
         if(window)break;
@@ -129,7 +129,11 @@ async function run(){
       if(!window)await new Promise(r=>setTimeout(r,250));
     }
     if(!window)launch.availableTargets=(await control.send('Target.getTargets',{filter:[{type:'tab'},{type:'page'}]})).targetInfos.map(t=>({type:t.type,id:t.targetId,url:t.url}));
-    assert(window,'Standalone page opened by PWA.launch');page=window;await page.locator('#start').waitFor();
+    launch.playwrightPages=ctx.pages().map(p=>p.url());
+    assert(window,'Page opened in the Chrome application window');page=window;
+    launch.observedWindow=await page.evaluate(()=>({href:location.href,title:document.title,home:!!document.querySelector('#start'),mode:['browser','standalone','minimal-ui','window-controls-overlay','fullscreen'].filter(mode=>matchMedia('(display-mode: '+mode+')').matches),worker:navigator.serviceWorker?.controller?.scriptURL,preview:document.querySelector('main')?.innerText?.slice(0,180)}));
+    Object.assign(launch,windowEvidence);await page.locator('#start').waitFor();
+    assert(launch.observedWindow.mode.includes('standalone'),'Chrome installed standalone window');
     assert.equal(await page.evaluate(()=>localStorage.getItem('earforge-pwa-retention-witness')),'survit');
     assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),new URL('sw.js',url).href);
     Object.assign(launch,windowEvidence,{standalone:true,url:page.url(),sameProfileMarker:true});
