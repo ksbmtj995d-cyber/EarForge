@@ -63,10 +63,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.71.0" or report["publicManifestSha256"] != "52b5714d5d1f28daca347ce247a8dfcc0d7e0397a40a40f7024ce9f8bb08d7c7":
+    if report["version"] != "11.71.0" or report["publicManifestSha256"] != "0dcb2e85b81d4a2f20cd562bb160fbe44b45aaa0c7e75286fd260e2ea4ee6501":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "6742e5a131bfa62129ca32a274aac9c63887b348" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "f1581131e8f39e8ea1a4ca0cccf412b9e293c60d" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -251,7 +251,14 @@ def run():
 
             def score_units():
                 activate(page,"#plus","Plus")
-                activate(page,"#plus-score","Partition accessible")
+                focus_name(page,"#plus-score","Partition accessible")
+                last=report["speechCheckpoints"][-1]
+                labels=folded(" ".join(last["phrases"]))
+                for format_name in ("MusicXML","MIDI","Guitar Pro"):
+                    assert folded(format_name) in labels, f"Format {format_name!r} missing from actual NVDA focus speech: {last['phrases']}"
+                report["scoreImportFormatsAnnounced"]=list(("MusicXML","MIDI","Guitar Pro"))
+                send(enter)
+                report["actions"].append(dict(action="activate",selector="#plus-score"))
                 selector="#score-open-complete"
                 activate(page,selector,"Ouvrir un morceau complet")
                 page.locator("#score-unit-guided").wait_for()
