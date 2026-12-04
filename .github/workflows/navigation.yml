@@ -1,8 +1,8 @@
-name: EarForge navigation 11.72
+name: EarForge parcours et voix
 on:
   push:
     branches:
-      - qualification/navigation-earforge-72
+      - qualification/navigation-earforge-73
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,10 +29,10 @@ jobs:
       - name: Préparer le pilote
         working-directory: harness/qa-pwa
         run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
-      - name: Exercer les dix parcours de navigation au clavier
+      - name: Mesurer les cinq transitions en séance mains libres
         env:
           EARFORGE_PUBLIC: ${{ github.workspace }}/application
-          EARFORGE_REPORT: ${{ github.workspace }}/results/navigation.json
+          EARFORGE_REPORT: ${{ github.workspace }}/results/voix.json
           CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           NODE_PATH: ${{ github.workspace }}/harness/qa-pwa/node_modules
         run: |
@@ -42,9 +42,9 @@ jobs:
           git -C harness rev-parse HEAD > results/qualification.txt
           shasum -a 256 application/INTEGRITE.json > results/manifeste.txt
           "$CHROMIUM_EXECUTABLE" --version > results/navigateur.txt
-          node harness/tests/test_navigation72.cjs
+          node harness/tests/test_hands_free73.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: earforge-11-72-navigation
+          name: earforge-11-73-parcours
           path: results
