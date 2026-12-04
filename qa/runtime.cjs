@@ -1,1 +1,2 @@
-const {chromium}=require('playwright');exports.launch=()=>chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu-compositing']});
+const {webkit}=require('playwright');
+exports.launch=()=>webkit.launch({headless:true});

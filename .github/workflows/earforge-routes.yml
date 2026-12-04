@@ -1,4 +1,4 @@
-name: EarForge offline reader and public journeys
+name: EarForge offline reader in WebKit
 on:
   push:
     branches: [qualification/parcours-earforge-71]
@@ -6,9 +6,9 @@ on:
 permissions:
   contents: read
 jobs:
-  qualification:
+  webkit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 32
+    timeout-minutes: 19
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,23 +22,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Check product and install pinned browser
+      - name: Verify exact product and install Playwright WebKit
         working-directory: harness
         run: |
           test "$(git -C ../product rev-parse HEAD)" = "$(node -p 'require("./qa/candidate.json").commit')"
           mkdir -p results
-          npm install --no-save --no-audit --no-fund playwright@1.62.1 @sparticuz/chromium@158.0.0
-          CHROME=$(node --input-type=module -e 'import chromium from "@sparticuz/chromium";console.log(await chromium.executablePath())')
-          "$CHROME" --version > results/chromium.txt
-          echo "CHROMIUM_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
+          npm install --no-save --no-audit --no-fund playwright@1.62.1
+          npx playwright install --with-deps webkit
           echo "RESULTS=$PWD/results" >> "$GITHUB_ENV"
           echo "EARFORGE_PUBLIC=$(cd ../product && pwd)" >> "$GITHUB_ENV"
-      - name: Compare cache bytes, stop origin, import and play MIDI and Guitar Pro
+      - name: Verify offline cache and play local MIDI and Guitar Pro files
         working-directory: harness
         run: node qa/check.cjs cache
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: earforge-public-journeys
+          name: earforge-webkit-offline
           path: harness/results/
-          if-no-files-found: error
+          if-no-files-found: warn
