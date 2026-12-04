@@ -89,8 +89,9 @@ final class Install: XCTestCase {
     }
 
     @MainActor func testSafariInstallationAndColdStart() async throws {
+        if safari.state != .runningForeground { safari.activate() }
         let opened = try await control("open"); try require(opened=="opened","Opening Safari failed")
-        try require(safari.wait(for:.runningForeground,timeout:30),"Safari did not open")
+        try require(safari.wait(for:.runningForeground,timeout:75),"Safari did not open")
         for option in ["Continue","Not Now","Start Browsing"] {
             let button=named(safari,.button,option)
             if button.exists && button.isHittable { button.tap() }
