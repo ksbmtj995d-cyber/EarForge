@@ -61,7 +61,15 @@ for (const [name,route] of Object.entries(routes)){
        await page.locator(route.result).waitFor({state:'visible',timeout:18000});
        step('Browser reached destination after VoiceOver activation',{result:route.result});
      }
-     if(route.next)await describe(route.result,route.next);
+     if(route.next){
+       await describe(route.result,route.next);
+       const written=await page.locator('#vocal-instruction').innerText();
+       assert(written.length>10);
+       const leader=written.slice(0,18).toLocaleLowerCase('fr');
+       const phrase=await capture('VO previous item from the instruction button',()=>voiceOver.previous());
+       assert(phrase.toLocaleLowerCase('fr').includes(leader),'The reader reaches the written musical instruction');
+       step('Written instruction compared with the reader output',{written});
+     }
      if(route.scale){const scale=await page.locator(route.scale).innerText();assert.match(scale,/do majeur, main droite, 1 octave, 60/i);step('Scale reached in browser',{scale});}
      if(route.primary&&await page.locator(route.primary).count()){
        await describe(route.primary,/démarrer|commencer/i);

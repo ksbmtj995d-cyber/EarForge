@@ -3,7 +3,7 @@ import json, hashlib, os
 root=Path(__file__).resolve().parents[1]
 h=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 m=root/'INTEGRITE.json'
-expected='15156f206cc14414412294c4f7105322c37961d10d8e27d446e370b5a8231117'
+expected='e67c08451772ba9eb975fc219980f328551bc31ace56f857056adc02b2a5666b'
 assert h(m)==expected
 document=json.loads(m.read_bytes())
 assert document['release']=='11.68.0'
