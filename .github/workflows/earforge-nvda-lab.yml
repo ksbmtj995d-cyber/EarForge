@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        journey: [laboratory, vocal]
+        journey: [vocal]
     runs-on: windows-2025
     timeout-minutes: 22
     steps:

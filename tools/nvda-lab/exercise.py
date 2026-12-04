@@ -92,10 +92,10 @@ def run():
         if not owns_keyboard():
             raise RuntimeError("The Edge test window does not own the keyboard: " + foreground())
         for vk in keys:
-            user32.keybd_event(vk, 0, 1 if vk == insert else 0, 0)
+            user32.keybd_event(vk, 0, 1 if vk in (insert, 0x26) else 0, 0)
             time.sleep(.045)
         for vk in reversed(keys):
-            user32.keybd_event(vk, 0, 3 if vk == insert else 2, 0)
+            user32.keybd_event(vk, 0, 3 if vk in (insert, 0x26) else 2, 0)
             time.sleep(.045)
 
     def foreground():
