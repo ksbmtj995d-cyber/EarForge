@@ -109,20 +109,30 @@ async function run(){
   if(fullChrome){
     const control=await ctx.browser().newBrowserCDPSession();
     const installed=await control.send('PWA.getOsAppState',{manifestId});
-    const launchInfo=await control.send('PWA.launch',{manifestId});let window;
-    for(let i=0;i<180&&!window;i++){
+    const initialPages=new Set(ctx.pages());
+    const launchInfo=await control.send('PWA.launch',{manifestId});let window,windowEvidence=null;
+    const tabWindow=await control.send('Browser.getWindowForTarget',{targetId:launchInfo.targetId}).catch(()=>null);
+    const launch=state.osRelaunch={target:launchInfo.targetId,manifestId,installed,serverClosed:true,tabWindow:tabWindow?.windowId};
+    for(let attempt=0;attempt<180&&!window;attempt++){
       for(const candidate of ctx.pages()){
-        const cdp=await ctx.newCDPSession(candidate);let info;
-        try{info=await cdp.send('Target.getTargetInfo');}finally{await cdp.detach();}
-        if(info.targetInfo.targetId===launchInfo.targetId){window=candidate;break;}
+        if(initialPages.has(candidate)||candidate.url()!==url)continue;
+        if(!await candidate.evaluate(()=>matchMedia('(display-mode: standalone)').matches).catch(()=>false))continue;
+        const child=await ctx.newCDPSession(candidate);
+        try{
+          const {targetInfo}=await child.send('Target.getTargetInfo');
+          const actual=await control.send('Browser.getWindowForTarget',{targetId:targetInfo.targetId}).catch(()=>null);
+          if(tabWindow&&actual)assert.equal(actual.windowId,tabWindow.windowId);
+          window=candidate;windowEvidence={pageTarget:targetInfo.targetId,pageWindow:actual?.windowId};
+        }finally{await child.detach();}
+        if(window)break;
       }
       if(!window)await new Promise(r=>setTimeout(r,250));
     }
-    assert(window,'CDP target of the installed application');page=window;await page.locator('#start').waitFor();
-    const display=await page.evaluate(()=>matchMedia('(display-mode: standalone)').matches);
-    assert(display,'Local standalone PWA');assert.equal(page.url(),url);
+    if(!window)launch.availableTargets=(await control.send('Target.getTargets',{filter:[{type:'tab'},{type:'page'}]})).targetInfos.map(t=>({type:t.type,id:t.targetId,url:t.url}));
+    assert(window,'Standalone page opened by PWA.launch');page=window;await page.locator('#start').waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('earforge-pwa-retention-witness')),'survit');
-    state.osRelaunch={target:launchInfo.targetId,standalone:display,url:page.url(),manifestId,installed,serverClosed:true,sameProfileMarker:true};
+    assert.equal(await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL),new URL('sw.js',url).href);
+    Object.assign(launch,windowEvidence,{standalone:true,url:page.url(),sameProfileMarker:true});
     await control.detach();
   }else await home();
   await openBank();await waitText(/Tous les exercices de piano sont disponibles/);await page.locator('#piano-open').click();
