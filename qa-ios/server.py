@@ -17,12 +17,12 @@ results=harness/'qa-ios/results'
 results.mkdir(parents=True, exist_ok=True)
 manifest=json.loads((root/'INTEGRITE.json').read_bytes())
 assert manifest['release']=='11.71.0'
-assert hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest()=='52b5714d5d1f28daca347ce247a8dfcc0d7e0397a40a40f7024ce9f8bb08d7c7'
+assert hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest()=='0dcb2e85b81d4a2f20cd562bb160fbe44b45aaa0c7e75286fd260e2ea4ee6501'
 entries={i['path']:i for i in manifest['files']}
 for rel,item in entries.items():
     data=(root/rel).read_bytes()
     assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],rel
-identity={'tree':'19ea65469b57859acdc4eb0c881c3d73e855a63c','productCommit':'6742e5a131bfa62129ca32a274aac9c63887b348','version':manifest['release'],'files':len(entries),'manifestSHA256':hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest(),'qaCommit':os.environ.get('GITHUB_SHA')}
+identity={'tree':'4bab7517f1128d585010bc13d49cfc3e1c0adde6','productCommit':'f1581131e8f39e8ea1a4ca0cccf412b9e293c60d','version':manifest['release'],'files':len(entries),'manifestSHA256':hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest(),'qaCommit':os.environ.get('GITHUB_SHA')}
 (results/'identity.json').write_text(json.dumps(identity,indent=2))
 requests=[]
 mutex=threading.Lock()
