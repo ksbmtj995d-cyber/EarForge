@@ -59,8 +59,8 @@
     },
     {
       "path": "practice/curriculum/course_graph.mjs",
-      "bytes": 24442,
-      "sha256": "3cfdec08d0b79cbf232b3a0b0071cd051d545e623740738cf9656f2fe97d8d53"
+      "bytes": 24429,
+      "sha256": "cb1885c8a23ca2aa247988739935bbe7ed35b7404120a4572f8c042a94cef7d3"
     },
     {
       "path": "practice/curriculum/curriculum.mjs",
@@ -109,8 +109,8 @@
     },
     {
       "path": "practice/module/course_facts.mjs",
-      "bytes": 20596,
-      "sha256": "6dbe703e04294ab007be18ce584d0d9d7eafdfd3b05f3789f6a53b0567b40aaa"
+      "bytes": 20307,
+      "sha256": "f961c567e5892e186e879093ec262f7f707b2e8a761c7c980b27ca0ff22f63c4"
     },
     {
       "path": "practice/module/course_player.mjs",
@@ -163,5 +163,5 @@
       "sha256": "95ebd01a18ed4170eea259f6e4068a1b63d5d0de2fca1f9ee87fd4b7f6b2ad99"
     }
   ],
-  "content_sha256": "bfb3caeb46fb7a8da680576b6fc5e6e979cdddf9da774e52326a00178c82774e"
+  "content_sha256": "ce812ab6ed729d621a5eeb564892951aed93b602341c908b68a6ef9ea0b4d23c"
 }

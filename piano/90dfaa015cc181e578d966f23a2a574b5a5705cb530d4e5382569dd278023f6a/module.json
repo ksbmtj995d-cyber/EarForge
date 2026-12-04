@@ -1,6 +1,6 @@
 {
   "schema": "piano.earforge.module.v1",
-  "version": "11.68.0",
+  "version": "11.69.0",
   "entry": "integration/view.mjs",
   "program_manifest": {
     "path": "bank/PROGRAM_MANIFEST.json",
@@ -15,6 +15,6 @@
   "policy_manifest": {
     "path": "core/practice/POLICY_MANIFEST.json",
     "bytes": 5695,
-    "sha256": "31644234cf9b96facff0da58e571b2e2aeb086ca795c0210ca2a7675c901eb94"
+    "sha256": "40eb1365bd9bb3ebacbbb426021190bd23385605863dd6fd03f422d6302550ae"
   }
 }

@@ -69,7 +69,7 @@ export function buildCourseGraph({declaration=null,goals:rawGoals={},legacyTarge
   }
   const probe=add('POSITION',{...s,intent:'positioning',sustain_seconds:0},[],{key:'declared-entry',label_fr:entry.source==='LEARNER_DECLARATION'?'Vérifier le réglage déclaré':'Sonde de recours : la mineur naturel, main droite, une octave, noire à 60',purpose_fr:'Situer le travail à partir du pianiste déjà pratiquant ; le recours ne présume pas un niveau débutant.',review_horizon:7});
   const first=add('CAPACITY',s,[edge(probe.node_id,'POSITION')],{key:'first-local',label_fr:'Contrôle local du réglage d’entrée',purpose_fr:'Vérifier le parcours, le retournement et une continuité d’au moins trente secondes.',review_horizon:7});
-  let checkpoints=[first],development=[];
+  const checkpoints=[first];
 
   let ext=first,comfortable={...s};
   if(s.octaves<goals.primary_octaves&&rate(s)>goals.comfortable_extent_rate_per_hand){
