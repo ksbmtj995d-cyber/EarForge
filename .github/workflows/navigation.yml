@@ -1,0 +1,50 @@
+name: EarForge navigation 11.72
+on:
+  push:
+    branches:
+      - qualification/navigation-earforge-72
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  navigation:
+    runs-on: macos-15
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - name: Lire l’identité de la version à qualifier
+        id: candidate
+        working-directory: harness/qa-pwa
+        run: |
+          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.72.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.candidate.outputs.commit }}
+          path: application
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Préparer le pilote
+        working-directory: harness/qa-pwa
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+      - name: Exercer les dix parcours de navigation au clavier
+        env:
+          EARFORGE_PUBLIC: ${{ github.workspace }}/application
+          EARFORGE_REPORT: ${{ github.workspace }}/results/navigation.json
+          CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          NODE_PATH: ${{ github.workspace }}/harness/qa-pwa/node_modules
+        run: |
+          mkdir results
+          git -C application rev-parse HEAD > results/produit.txt
+          git -C application rev-parse HEAD^{tree} > results/arbre.txt
+          git -C harness rev-parse HEAD > results/qualification.txt
+          shasum -a 256 application/INTEGRITE.json > results/manifeste.txt
+          "$CHROMIUM_EXECUTABLE" --version > results/navigateur.txt
+          node harness/tests/test_navigation72.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-11-72-navigation
+          path: results
