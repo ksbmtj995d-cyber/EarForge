@@ -29,7 +29,7 @@ $setup = Start-Process -FilePath $installer -ArgumentList @('--create-portable-s
 if (!$setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "Portable copy creation failed" }
 $exe = Join-Path $portable "nvda.exe"
 if (!(Test-Path $exe)) {throw "No portable NVDA executable"}
-$launched = Start-Process $exe -ArgumentList @('--minimal','--config-path',('"{0}"' -f $profile),'--log-level','15','--log-file',('"{0}"' -f $logFile)) -PassThru
+$launched = Start-Process $exe -ArgumentList @('--minimal','--config-path',('"{0}"' -f $profile),'--log-level','12','--log-file',('"{0}"' -f $logFile)) -PassThru
 $deadline = (Get-Date).AddSeconds(75)
 while ((Get-Date) -lt $deadline) {
     if ((Test-Path $logFile) -and (Select-String -Path $logFile -SimpleMatch 'NVDA initialized' -Quiet)) { break }
