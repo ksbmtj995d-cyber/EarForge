@@ -38,8 +38,8 @@ jobs:
           EARFORGE_PWA_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           EARFORGE_PWA_HEADED: '1'
         run: |
-          test "$(git -C application rev-parse HEAD)" = "6742e5a131bfa62129ca32a274aac9c63887b348"
-          test "$(git -C application rev-parse HEAD^{tree})" = "19ea65469b57859acdc4eb0c881c3d73e855a63c"
+          test "$(git -C application rev-parse HEAD)" = "f1581131e8f39e8ea1a4ca0cccf412b9e293c60d"
+          test "$(git -C application rev-parse HEAD^{tree})" = "4bab7517f1128d585010bc13d49cfc3e1c0adde6"
           mkdir -p results
           git -C application rev-parse HEAD > results/product-commit.txt
           git -C harness rev-parse HEAD > results/harness-commit.txt
