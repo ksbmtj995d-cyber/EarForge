@@ -1,0 +1,20 @@
+{
+  "schema": "piano.earforge.module.v1",
+  "version": "11.66.0",
+  "entry": "integration/view.mjs",
+  "program_manifest": {
+    "path": "bank/PROGRAM_MANIFEST.json",
+    "bytes": 156,
+    "sha256": "f2dd112bfec7bf3493febc3d889d1c3029bcf6630ff08efcc019adaf20cfce93"
+  },
+  "resource_manifest": {
+    "path": "bank/manifest.json",
+    "bytes": 27171,
+    "sha256": "0a1db91d2a0783cf52d00ba0bfda1b47a4f7729f9b4dc7ada7391f3819fbbbf8"
+  },
+  "policy_manifest": {
+    "path": "core/practice/POLICY_MANIFEST.json",
+    "bytes": 5695,
+    "sha256": "607a58688f9e154f3b4a3de687fd5f3f3b04500e9e94391b12ed3867f680b5de"
+  }
+}
