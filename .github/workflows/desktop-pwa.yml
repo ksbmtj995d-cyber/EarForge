@@ -1,0 +1,52 @@
+name: EarForge installation PWA de bureau
+on:
+  push:
+    branches:
+      - qualification/pwa-earforge-70
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop-install:
+    runs-on: macos-15
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+      - name: Lire l’identité de la version à qualifier
+        id: candidate
+        working-directory: harness/qa-pwa
+        run: |
+          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.70.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.candidate.outputs.commit }}
+          path: application
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Préparer le pilote
+        working-directory: harness/qa-pwa
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
+      - name: Installer, fermer, relancer et jouer au piano sans serveur
+        env:
+          EARFORGE_PUBLIC: ${{ github.workspace }}/application
+          EARFORGE_REPORT: ${{ github.workspace }}/results/desktop.json
+          EARFORGE_EXPECTED_MANIFEST: ${{ steps.candidate.outputs.manifest }}
+          EARFORGE_EXPECTED_VERSION: ${{ steps.candidate.outputs.version }}
+          EARFORGE_PWA_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          EARFORGE_PWA_HEADED: '1'
+        run: |
+          mkdir -p results
+          git -C application rev-parse HEAD > results/product-commit.txt
+          git -C harness rev-parse HEAD > results/harness-commit.txt
+          sw_vers > results/system.txt
+          "$EARFORGE_PWA_CHROME" --version > results/chrome.txt
+          node harness/qa-pwa/test_installed_offline70.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-11-70-desktop-pwa
+          path: results/
+          if-no-files-found: error
