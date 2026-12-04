@@ -1,7 +1,7 @@
 name: EarForge Android installation and offline launcher
 on:
   push:
-    branches: [qualification/android-earforge-71]
+    branches: [qualification/android-earforge-72]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           python3 - <<'PY'
           import json, os, re
           c = json.load(open('harness/qa-android/candidate.json'))
-          assert re.fullmatch('[0-9a-f]{40}', c['commit']) and re.fullmatch('[0-9a-f]{64}', c['manifest']) and c['version']=='11.71.0'
+          assert re.fullmatch('[0-9a-f]{40}', c['commit']) and re.fullmatch('[0-9a-f]{64}', c['manifest']) and c['version']=='11.72.0'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('commit='+c['commit'],file=f)
           PY
       - uses: actions/checkout@v4
@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C application rev-parse HEAD)" = "f1581131e8f39e8ea1a4ca0cccf412b9e293c60d"
-          test "$(git -C application rev-parse HEAD^{tree})" = "4bab7517f1128d585010bc13d49cfc3e1c0adde6"
+          test "$(git -C application rev-parse HEAD)" = "358df38953091f29f836c325811b45873468a9f6"
+          test "$(git -C application rev-parse HEAD^{tree})" = "5ce06f7338ce9ea384b60d76be7641c416ad9238"
           mkdir -p results
           test "$(git -C application rev-parse HEAD)" = "${{ steps.product.outputs.commit }}"
           git -C harness rev-parse HEAD >results/harness-commit.txt
@@ -92,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: earforge-11-71-android-pwa
+          name: earforge-11-72-android-pwa
           path: results/
           if-no-files-found: error
