@@ -80,7 +80,10 @@ final class Install: XCTestCase {
             if let icon=visible() {
                 attach("home-screen-icon",spring);icon.tap()
                 try require(web.wait(for:.runningForeground,timeout:25),"Icon did not launch the standalone Web.app")
-                try require(safari.state != .runningForeground,"Icon opened a Safari tab")
+                let processView=web.descendants(matching:.any).matching(NSPredicate(format:"identifier CONTAINS %@", "WebViewProcessID=")).firstMatch
+                try require(processView.waitForExistence(timeout:45),"SpringBoard did not open an identified Web.app content process")
+                try require(named(web,.button,"Plus").waitForExistence(timeout:65),"Installed Web.app did not show the EarForge menu")
+                try require(web.state == .runningForeground,"Web.app lost the foreground before opening the menu")
                 return
             }
             spring.swipeLeft()
