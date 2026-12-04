@@ -18,7 +18,7 @@ jobs:
         id: candidate
         working-directory: harness/qa-pwa
         run: |
-          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.72.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
+          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.73.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.candidate.outputs.commit }}
@@ -29,10 +29,10 @@ jobs:
       - name: Préparer le pilote
         working-directory: harness/qa-pwa
         run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
-      - name: Mesurer les cinq transitions en séance mains libres
+      - name: Exercer les dix parcours de navigation au clavier
         env:
           EARFORGE_PUBLIC: ${{ github.workspace }}/application
-          EARFORGE_REPORT: ${{ github.workspace }}/results/voix.json
+          EARFORGE_REPORT: ${{ github.workspace }}/results/navigation.json
           CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           NODE_PATH: ${{ github.workspace }}/harness/qa-pwa/node_modules
         run: |
@@ -42,7 +42,15 @@ jobs:
           git -C harness rev-parse HEAD > results/qualification.txt
           shasum -a 256 application/INTEGRITE.json > results/manifeste.txt
           "$CHROMIUM_EXECUTABLE" --version > results/navigateur.txt
-          node harness/tests/test_hands_free73.cjs
+          node harness/tests/test_navigation72.cjs
+      - name: Vérifier les cinq transitions en séance mains libres
+        if: success() || failure()
+        env:
+          EARFORGE_PUBLIC: ${{ github.workspace }}/application
+          EARFORGE_REPORT: ${{ github.workspace }}/results/voix.json
+          CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          NODE_PATH: ${{ github.workspace }}/harness/qa-pwa/node_modules
+        run: node harness/tests/test_hands_free73.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
