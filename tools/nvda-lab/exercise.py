@@ -1,5 +1,6 @@
 """Execute a keyboard journey in Edge with the official NVDA on a Windows desktop."""
 import ctypes
+from ctypes import wintypes
 import hashlib
 import json
 import os
@@ -68,10 +69,17 @@ def run():
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(site)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     user32 = ctypes.windll.user32
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
     ctrl, insert, tab, enter = 0x11, 0x2D, 0x09, 0x0D
 
     def send(*keys):
-        if "Microsoft Edge" not in foreground():
+        if not owns_keyboard():
             raise RuntimeError("The Edge test window does not own the keyboard: " + foreground())
         for vk in keys:
             user32.keybd_event(vk, 0, 1 if vk == insert else 0, 0)
@@ -84,6 +92,21 @@ def run():
         buf = ctypes.create_unicode_buffer(512)
         user32.GetWindowTextW(user32.GetForegroundWindow(), buf, len(buf))
         return buf.value
+
+    def owns_keyboard():
+        pid = wintypes.DWORD()
+        hwnd = user32.GetForegroundWindow()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        handle = kernel32.OpenProcess(0x1000, False, pid.value)
+        if not handle:
+            return False
+        try:
+            size = wintypes.DWORD(2048)
+            image = ctypes.create_unicode_buffer(size.value)
+            ok = kernel32.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size))
+            return bool(ok and Path(image.value).name.casefold() == "msedge.exe" and "earforge" in foreground().casefold())
+        finally:
+            kernel32.CloseHandle(handle)
 
     def offset():
         return log.stat().st_size
