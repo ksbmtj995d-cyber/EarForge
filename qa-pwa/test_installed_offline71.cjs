@@ -25,9 +25,12 @@ async function readShell(){
  return await page.evaluate(async reqs=>{
    const names=await caches.keys(),shells=names.filter(n=>n.startsWith('earforge:'));if(shells.length!==1)throw Error('Shell cache count '+shells.length);
    const cache=await caches.open(shells[0]),urls=await cache.keys();
+   const expectedUrls=reqs.map(({file})=>new URL(file,location).href).sort();
+   const cachedUrls=urls.map(request=>request.url).sort();
+   if(JSON.stringify(expectedUrls)!==JSON.stringify(cachedUrls))throw Error('Le cache ne contient pas les chemins déclarés par ce worker.');
    for(const {file,hash} of reqs){const r=await cache.match(new URL(file,location));if(!r)throw Error('Missing '+file);
      const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(hash!==digest)throw Error('Changed '+file);}
-   return{version:globalThis.EarForgeRelease.version,controller:navigator.serviceWorker.controller.scriptURL,names,entries:urls.length,verified:reqs.length,legacyCourseCaches:names.filter(n=>n.includes('piano'))};
+   return{version:globalThis.EarForgeRelease.version,controller:navigator.serviceWorker.controller.scriptURL,names,entries:urls.length,verified:reqs.length,paths:reqs.map(row=>row.file).sort(),legacyCourseCaches:names.filter(n=>n.includes('piano'))};
  },expected);
 }
 async function menu(){
@@ -38,7 +41,17 @@ async function run(){
  assert.equal(state.manifestSha256,identity.manifest);assert.equal(inventory.release,identity.version);assert.equal(process.env.EARFORGE_EXPECTED_MANIFEST,identity.manifest);
  assert.equal(process.env.EARFORGE_EXPECTED_VERSION,identity.version);
  assert(!inventory.files.some(r=>course(r.path)));assert(!assets.some(r=>course(r.slice(2))));
- for(const row of inventory.files)assert.equal(hash(fs.readFileSync(path.join(root,row.path))),row.sha256,row.path);
+ const files=inventory.files.map(row=>row.path).sort();
+ assert.equal(files.length,50);assert.equal(new Set(files).size,50);
+ assert(files.includes('sw.js'));
+ const expectedCache=files.filter(name=>name!=='sw.js');
+ assert.deepEqual(assets.slice().sort(),expectedCache.map(name=>'./'+name).sort());
+ state.precachePaths=expectedCache;
+ for(const row of inventory.files){
+   const bytes=fs.readFileSync(path.join(root,row.path));
+   assert.equal(bytes.length,row.bytes,row.path);assert.equal(hash(bytes),row.sha256,row.path);
+ }
+ state.verifiedManifestFiles=files.length;
  server=http.createServer((req,res)=>{const n=new URL(req.url,'http://localhost').pathname;if(!n.startsWith('/EarForge/'))return res.writeHead(404).end();const f=decodeURIComponent(n.slice('/EarForge/'.length))||'index.html',file=path.resolve(root,f);
   if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return res.writeHead(404).end();
   const b=fs.readFileSync(file);served.push(f);res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-cache'}).end(b);});

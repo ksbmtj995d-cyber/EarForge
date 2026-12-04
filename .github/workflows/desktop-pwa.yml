@@ -2,7 +2,7 @@ name: EarForge installation PWA de bureau
 on:
   push:
     branches:
-      - qualification/pwa-earforge-72
+      - qualification/pwa-earforge-73
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
         id: candidate
         working-directory: harness/qa-pwa
         run: |
-          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.72.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
+          node -e "const x=require('./candidate.json'),fs=require('node:fs');if(!/^[0-9a-f]{40}$/.test(x.commit)||!/^[0-9a-f]{64}$/.test(x.manifest)||x.version!=='11.73.0')throw Error('Identité invalide');fs.appendFileSync(process.env.GITHUB_OUTPUT,'commit='+x.commit+'\nmanifest='+x.manifest+'\nversion='+x.version+'\n')"
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.candidate.outputs.commit }}
@@ -38,8 +38,8 @@ jobs:
           EARFORGE_PWA_CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
           EARFORGE_PWA_HEADED: '1'
         run: |
-          test "$(git -C application rev-parse HEAD)" = "d747047eb0ffbfc92c0196cd3fabd00c35cc4021"
-          test "$(git -C application rev-parse HEAD^{tree})" = "ddc62d6496c7738856819c0565605db5b17e99d8"
+          test "$(git -C application rev-parse HEAD)" = "6545c490eb8a8a93ace75a3560f2ca175e837570"
+          test "$(git -C application rev-parse HEAD^{tree})" = "cd0d99f39e1fcd1582e331d320acef51701c7c2a"
           mkdir -p results
           git -C application rev-parse HEAD > results/product-commit.txt
           git -C harness rev-parse HEAD > results/harness-commit.txt
@@ -56,6 +56,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: earforge-11-72-desktop-pwa
+          name: earforge-11-73-desktop-pwa
           path: results/
           if-no-files-found: error
