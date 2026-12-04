@@ -50,16 +50,33 @@ export function createAdaptiveBindings({scheduler,generateScale,Events,oral,dose
     }
     const words=target.generated_music.instruction;
     const cold=proof.cold_or_transfer;
-    const firstMusic=dosePolicy==='P8'&&!(b.template_data.model_repetitions??(b.clocks.model_seconds>0?1:0))&&!b.template_data.guided_repetitions?generateScale(b.control_generation_spec):target.generated_music;
-    const primaryWords=dosePolicy==='P8'?firstMusic.instruction:words;
-    const primary=b.oral_variant==='FULL_NOTES'?primaryWords.spoken_full:cold?primaryWords.spoken_neutral_recall:primaryWords.spoken_summary;
-    const primaryId=instruction(b.oral_variant,primary,b.oral_variant==='FULL_NOTES');
+    const compact=dosePolicy==='BRIEF',exactDose=compact||dosePolicy==='P8';
+    const firstMusic=exactDose&&!(b.template_data.model_repetitions??(b.clocks.model_seconds>0?1:0))&&!b.template_data.guided_repetitions?generateScale(b.control_generation_spec):target.generated_music;
+    const primaryWords=exactDose?firstMusic.instruction:words;
+    const models=b.template_data.model_repetitions??(b.clocks.model_seconds>0?1:0);
+    const beforeMusic=models?'Écoute le modèle.':b.count_in_pulses===4?'Après quatre clics, joue.':b.count_in_pulses?'Après le décompte, joue.':'Joue.';
+    const brief=compact?primaryWords.spoken_neutral_recall
+      .replace(/^Parcours entier\. /u,'')
+      .replace(/(Main droite|Main gauche)\. (Étendue [^.]+\.) \1, départ/u,'$2 $1, départ')
+      .replace('Étendue de une octave.','Une octave.')
+      .replace('départ sur do dans l’octave du do central','départ du do central')
+      .replace('sans redoubler la note au sommet','sans répéter le sommet')
+      .replace(/La noire à ([^.]+) par minute\./u,'Noire à $1.')
+      .replace('une note par battement, en noires.','Une note par temps.')
+      .replace('Articulation liée.','Jeu lié.')
+      .replace(/\s+/gu,' ').trim():null;
+    const primary=compact?beforeMusic+' '+brief:b.oral_variant==='FULL_NOTES'?primaryWords.spoken_full:cold?primaryWords.spoken_neutral_recall:primaryWords.spoken_summary;
+    const primaryId=instruction(compact?'PARAMETERS_ONLY':b.oral_variant,primary,!compact&&b.oral_variant==='FULL_NOTES');
     t.steps.push({kind:'INSTRUCTION',guidance_id:primaryId});
 
     t.help_guidance_id=instruction('HELP_NOTES',words.spoken_full,true);
     function slot(kind,spec){
       const music=generateScale(spec),atom_id=target.target_id+':'+(kind==='HOLD'?'hold':spec.cycles>1?'sustained':'base');
-      if(dosePolicy==='P8'&&t.slots.length&&['CONTROL','HOLD'].includes(kind)){
+      if(compact&&kind==='WARMUP'&&models&&t.slots.at(-1)?.kind==='MODEL'){
+        const guidance_id=instruction('PARAMETERS_ONLY:WARMUP','À toi, après le décompte.',false);
+        t.steps.push({kind:'INSTRUCTION',guidance_id});
+      }
+      if(exactDose&&t.slots.length&&['CONTROL','HOLD'].includes(kind)){
         const first=t.slots.filter(s=>s.kind===kind).length===0;
         if(first){const prefix=kind==='HOLD'?'Maintien continu. ':'Essais contrôlés. ';
           const guidance_id=instruction('PARAMETERS_ONLY:'+kind,prefix+spokenCycleDose(music),false);
@@ -75,7 +92,6 @@ export function createAdaptiveBindings({scheduler,generateScale,Events,oral,dose
         exposure_scope_ids:copy(target.exposure_scope_ids),answer_scope_ids:[],cues:[],generation_spec:copy(spec)};
       t.slots.push(record);playbacks.set(playback_id,playback);t.steps.push({kind:'TRIAL',slot_id});
     }
-    const models=b.template_data.model_repetitions??(b.clocks.model_seconds>0?1:0);
     for(let i=0;i<models;i++)slot('MODEL',b.generation_spec);
     for(let i=0;i<b.template_data.guided_repetitions;i++)slot('WARMUP',b.generation_spec);
     const count=proof.control_trials+(proof.hold_minimum_seconds>0?1:0);

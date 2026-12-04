@@ -9,8 +9,8 @@
   "sources": [
     {
       "path": "foundation/module/adaptive_bindings.mjs",
-      "bytes": 8448,
-      "sha256": "52c6865fd88a76c17d58818d013655a1f682e8f7fd4185867e8aea9e09a54236"
+      "bytes": 9617,
+      "sha256": "6daf98f5b71aa2dd9b7989161b598148d89d2c862685e954e9252fb3e9c50de2"
     },
     {
       "path": "foundation/module/earforge_music_adapter.mjs",
@@ -59,18 +59,18 @@
     },
     {
       "path": "practice/curriculum/course_graph.mjs",
-      "bytes": 25138,
-      "sha256": "81ce65c56b7c9c1b08dee90827bbed38f7a96f8815a8b7590eeb56e9bfdc3c87"
+      "bytes": 24442,
+      "sha256": "3cfdec08d0b79cbf232b3a0b0071cd051d545e623740738cf9656f2fe97d8d53"
     },
     {
       "path": "practice/curriculum/curriculum.mjs",
-      "bytes": 56281,
-      "sha256": "c5e315e372095eb83ac5b322b283af5158d12416b4467f1354a788150724a8b2"
+      "bytes": 54797,
+      "sha256": "419804a4c7465c3f1fcfdad59995e4629674881e7944dfbfa5588c6ac1c32d89"
     },
     {
       "path": "practice/curriculum/foundation_path.mjs",
-      "bytes": 14506,
-      "sha256": "f31da5d4571b0a6027b2e11d59b13344826917d87255e1d4b42a06d11db192d1"
+      "bytes": 14312,
+      "sha256": "4efe89e237573f10dcb3a0f2cb6ae5ec82ee9be654a93db2eb259c93c3376b0f"
     },
     {
       "path": "practice/curriculum/legacy_response_followup.mjs",
@@ -104,8 +104,8 @@
     },
     {
       "path": "practice/module/course_bindings.mjs",
-      "bytes": 11114,
-      "sha256": "9388cb00f1751dfa41eb7328afd2ede39d3c1c3f663560d61368ad316d5825e1"
+      "bytes": 11371,
+      "sha256": "e4821569b4dfa2c70dd3cff1ede4c5fed0eb5ea574a41ab20ac477e5e27e0521"
     },
     {
       "path": "practice/module/course_facts.mjs",
@@ -119,8 +119,8 @@
     },
     {
       "path": "practice/module/course_program.mjs",
-      "bytes": 32789,
-      "sha256": "ec41631c6f1bdd4fdf42e407df29aa1ef31c94c923730b75d02eca49f5a071f6"
+      "bytes": 32883,
+      "sha256": "05be3f1283dadf43e4f865b83472da2e60ff93281531b27f3e179d43cca8b689"
     },
     {
       "path": "practice/module/indexed_journal.mjs",
@@ -163,5 +163,5 @@
       "sha256": "95ebd01a18ed4170eea259f6e4068a1b63d5d0de2fca1f9ee87fd4b7f6b2ad99"
     }
   ],
-  "content_sha256": "39f5232dc8e4ebbb510c55191705df89d4b8e13e6ac14bc52de67f02c59c5570"
+  "content_sha256": "bfb3caeb46fb7a8da680576b6fc5e6e979cdddf9da774e52326a00178c82774e"
 }

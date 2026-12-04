@@ -5,7 +5,7 @@ import {sessionBlockFromScale,sessionBlockFromLegacy} from './session_blocks.mjs
 import {rankCandidates,recentHistory} from './service_policy.mjs';
 import {withResponseFollowups,isDerivedResponsePhase} from './legacy_response_followup.mjs';
 import {annotateCandidates,sessionObjective,competenceBoard} from './competency_plan.mjs';
-import {foundationTarget,isFoundationTarget,foundationBlock} from './foundation_path.mjs';
+import {foundationTarget,isFoundationTarget} from './foundation_path.mjs';
 export {buildCourseGraph,COURSE_VERSION,REVIEW_HORIZONS,exposureDescriptor,exposureImpact,sessionBlockFromScale,sessionBlockFromLegacy};
 const copy=x=>JSON.parse(JSON.stringify(x));
 const at=o=>o.ended_at_utc_ms??o.observed_at_utc_ms;
@@ -26,8 +26,7 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
     for(const [id,t]of registry)if(!registeredTargets.has(id)){registeredTargets.set(id,t);const key=motorKey(t);if(key!==null){if(!motorGroups.has(key))motorGroups.set(key,new Map());motorGroups.get(key).set(id,t);}}
   }
   for(const n of graph.nodes){
-    if(n.role==='FOUNDATION')nodeTargets.set(n.node_id,foundationTarget(n.foundation_id));
-    else if(n.spec){music(n.spec);nodeTargets.set(n.node_id,scheduler.makeTarget(n.spec));}
+    if(n.spec){music(n.spec);nodeTargets.set(n.node_id,scheduler.makeTarget(n.spec));}
     else if(n.legacy_target_id)nodeTargets.set(n.node_id,scheduler.targetFor(n.legacy_target_id));
   }
   function targetFor(id){return isFoundationTarget(id)?foundationTarget(id):scheduler.targetFor(id)||scheduler.entries?.find(e=>e.task_id===id)||null;}
@@ -199,10 +198,7 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
     context=legacyCore.withP7ColdProfile(context);
     const n=byNode.get(nodeId)||dynamic.get(nodeId)?.node;if(!n)throw Error('UNKNOWN_CURRICULUM_NODE');
     const t=targetForNode(nodeId);if(!t)throw Error('NEEDS_LEGACY_RESOURCES');
-    if(n.role==='FOUNDATION'){
-      if(phase&&phase!=='POSITIONING')throw Error('FOUNDATION_PHASE_NOT_OWNED');
-      return decorate(foundationBlock(n.foundation_id),n,'EXPLICIT_FOUNDATION_PREREQUISITES');
-    }
+
     if(n.role==='LEGACY'){
       if(!hasLegacy)throw Error('NEEDS_LEGACY_RESOURCES');
       const built=scheduler.buildCandidates(state,{...context,candidate_root_target_ids:[t.target_id]}),b=built.candidates.find(b=>b.task_id===t.target_id&&(!phase||b.phase===phase));
@@ -326,14 +322,6 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
     const readiness=currentReadiness(state,context);
     if(['fatigued','tension'].includes(readiness.readiness))return {candidates:[],deferred:[{node_id:null,scope:'CURRENT_APPOINTMENT_ALL_AUTOMATIC_WORK',reason:'LEARNER_READINESS_REQUIRES_PAUSE_OR_REVIEW',
       learner_readiness:readiness.readiness,readiness_source:readiness.source,readiness_observation_id:readiness.observation_id,automatic_work_paused:true,diagnosis_inferred:false}],view};
-    const foundation=graph.nodes.find(n=>n.role==='FOUNDATION'&&!vm.get(n.node_id)?.work.ready);
-    if(foundation){
-      const v=vm.get(foundation.node_id),rec=records.get(foundation.node_id),failed=rec.status.valid_observations.filter(o=>!cap.checkedProof(legacyCore,rec.target,o,context).passed),lastPass=rec.status.local_resolution_observation_id;
-      const failuresSincePass=(lastPass?failed.filter(o=>at(o)>at(rec.status.valid_observations.find(x=>x.observation_id===lastPass))):failed).filter(o=>o.appointment_index===context.appointment_index);
-      if(failuresSincePass.length>=3)return {candidates:[],deferred:[{node_id:foundation.node_id,reason:'FOUNDATION_REPAIR_LIMIT_REQUIRES_LOCAL_REVIEW',failure_observation_ids:failuresSincePass.map(o=>o.observation_id)}],view};
-      if(!v.entry_ready)return {candidates:[],deferred:[{node_id:foundation.node_id,reason:'REAL_PREREQUISITE_NOT_YET_READY',prerequisites:v.prerequisites}],view};
-      return {candidates:[blockFor(foundation.node_id,{state,context})],deferred,view};
-    }
     const appointmentRows=isTrustedProofState(state)?state.evidence_by_appointment.get(context.appointment_index)||[]:state.evidence||[];
     const currentWork=appointmentRows.filter(o=>o.appointment_index===context.appointment_index&&isScoredObservation(o)),newWork=new Set(currentWork.map(o=>o.target_id));
     const developmentTargets=new Set([...dynamic.values()].filter(r=>r.node.role==='DEVELOPMENT').map(r=>r.target.target_id));
@@ -361,7 +349,7 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
         cold_policy_profile:st.cold_readiness.cold_policy_profile||context.p7_cold_profile,does_not_block_other_work:true});
     }
     for(const n of graph.nodes){
-      const v=vm.get(n.node_id);if(n.role==='LEGACY'||n.role==='FOUNDATION')continue;
+      const v=vm.get(n.node_id);if(n.role==='LEGACY')continue;
       const rec=records.get(n.node_id),t=rec.target,st=rec.status,need=v.planning_need;
 
       if(activeRecallTargets.has(t.target_id)&&!v.current_failure_observation_id)continue;
@@ -418,7 +406,7 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
     const base={view:publicView(built.view),competence_board:competenceBoard(graph,built.view),deferred:[...built.deferred,...unfitting],observations_created:0,replan_after:'ACTUAL_RESULT_EXPOSURE_OR_BUDGET_EVENT'};
     if(!fits.length)return {...base,status:built.view.bounded_mastery.achieved?'COMPLETE':built.candidates.length?'NEEDS_BUDGET':built.deferred.some(d=>/REPAIR_LIMIT|REQUIRES_LOCAL_REVIEW|REQUIRES_PAUSE_OR_REVIEW/.test(d.reason))?'SUSPENDED':'WAITING',block:null,session_block:null,reason:built.candidates.length?'NO_COMPLETE_BOUND_BLOCK_FITS':'NO_CURRENTLY_ELIGIBLE_BLOCK'};
     const baseNodeId=b=>byNode.has(b.curriculum_node_id)?b.curriculum_node_id:graph.nodes.find(n=>b.curriculum_node_id?.startsWith(n.node_id+':'))?.node_id;
-    let pool=fits,route={kind:fits.every(b=>b.kind==='FOUNDATION')?'INITIAL_FOUNDATIONS':'AVAILABLE_USEFUL_WORK',requested_goal_node_id:context.preferred_node_id||null,admission_or_budget_bypassed:false};
+    let pool=fits,route={kind:'AVAILABLE_USEFUL_WORK',requested_goal_node_id:context.preferred_node_id||null,admission_or_budget_bypassed:false};
     const entryTarget=targetForNode(graph.entry_node_id),entryObserved=(state.evidence||[]).some(o=>o.target_id===entryTarget.target_id);
     if(!context.preferred_node_id){
       if(!entryObserved){const entryOnly=fits.filter(b=>b.curriculum_node_id===graph.entry_node_id);if(entryOnly.length){pool=entryOnly;route={...route,kind:'INITIAL_POSITIONING'};}}
@@ -427,7 +415,7 @@ export function createCurriculum({declaration=null,goals={},legacyBundle=null,le
         if(firstControl.length){pool=firstControl;route={...route,kind:'FIRST_WHOLE_LOCAL_CONTROL_AFTER_POSITIONING',goal_node_id:graph.local_entry_node_id};}
       }
     }
-    if(context.preferred_node_id&&route.kind!=='INITIAL_FOUNDATIONS'){
+    if(context.preferred_node_id){
       const requested=fits.filter(b=>baseNodeId(b)===context.preferred_node_id);
       if(requested.length){pool=requested;route={...route,kind:'REQUESTED_GOAL_ADMISSIBLE'};}
       else{

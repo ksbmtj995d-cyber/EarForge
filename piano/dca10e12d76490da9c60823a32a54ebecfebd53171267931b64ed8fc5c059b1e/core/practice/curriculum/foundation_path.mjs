@@ -53,7 +53,7 @@ const descriptors=[
 ];
 
 const freeze=value=>{if(value&&typeof value==='object'){for(const x of Object.values(value))freeze(x);Object.freeze(value);}return value;};
-const definitions=descriptors.map((d,index)=>{
+function compileHistoricalStep(d,index){
   const events=d.events();
   for(let q=0;q<d.quarters;q++)events.push({kind:'percussion',role:'BACKING',part_id:'CLICK',onset_q:String(q),duration_q:'1/32',
     sound:q%4?'woodblock_high':'woodblock_low',dynamic:'p',articulation:'percussive',accent:q%4===0});
@@ -67,15 +67,19 @@ const definitions=descriptors.map((d,index)=>{
       format_rubric_ids:{POSITIONING:RUBRICS},exposure_scope_ids:[scope],cold_scope_ids:[scope],answer_scope_ids:[],
       source_refs:[{path:'practice/curriculum/foundation_path.mjs',object_id:d.id,content_sha256:signature,origin:'EARFORGE_AUTHORED_FOUNDATION'}],
       title_fr:d.label,criterion:d.criterion,generated_music:atom,foundation: true,performance_inferred:false}});
-});
-export const FOUNDATION_STEPS=freeze(definitions.map(({id,label,node_id,target_id,index,hand,quarters})=>({id,label,node_id,target_id,index,hand,quarters})));
-function definition(id){return definitions.find(d=>d.id===id||d.node_id===id||d.target_id===id)??fail('UNKNOWN_FOUNDATION_STEP');}
+}
+export const FOUNDATION_STEPS=freeze(descriptors.map(({id,label,hand,quarters},index)=>({
+  id,label,hand,quarters,index,node_id:'EARFORGE:FOUNDATION_NODE:v1:'+id,target_id:'EARFORGE:FOUNDATION:v1:'+id
+})));
+const byId=new Map(FOUNDATION_STEPS.flatMap(step=>[step.id,step.node_id,step.target_id].map(key=>[key,step])));
+const historicalDefinitions=new Map();
+function definition(id){
+  const step=byId.get(id)??fail('UNKNOWN_FOUNDATION_STEP');
+  if(!historicalDefinitions.has(step.id))historicalDefinitions.set(step.id,compileHistoricalStep(descriptors[step.index],step.index));
+  return historicalDefinitions.get(step.id);
+}
 export const foundationTarget=id=>copy(definition(id).target);
-export const isFoundationTarget=id=>typeof id==='string'&&definitions.some(d=>d.target_id===id);
-export function foundationNodes(){return definitions.map((d,i)=>({node_id:d.node_id,role:'FOUNDATION',phase:'FOUNDATION',foundation_id:d.id,spec:null,
-  label_fr:d.label,key:'foundation-'+d.id,strand:'foundations',requires:i?[{node_id:definitions[i-1].node_id,kind:'WORK'}]:[],work_successes:1,
-  local_phase:'POSITIONING',retention_required:false,purpose_fr:d.criterion,omit_when:'EXACT_UNCONTRADICTED_FOUNDATION_COMPLETION',
-  observable_exit:'TWO_COMPLETE_UNASSISTED_TRIALS_WITH_EXPLICIT_LEARNER_REPORT',reinvest_in:[],review_horizon:7}));}
+export const isFoundationTarget=id=>typeof id==='string'&&id.startsWith('EARFORGE:FOUNDATION:v1:')&&byId.has(id);
 export function foundationBlock(id){
   const d=definition(id),transport=(d.quarters+4)*4,rest=6;
   return {kind:'FOUNDATION',task_id:d.target_id,parent_target_id:d.target_id,foundation_id:d.id,phase:'POSITIONING',oral_variant:'FULL_NOTES',
@@ -91,7 +95,7 @@ export function createFoundationBindings(id,{Events,oral}){
   const d=definition(id),b=foundationBlock(id),target=d.target,template_id=`EFFT:${d.signature}`,guidance=[],playbacks={};
   const t={template_id,target_id:target.target_id,recipe_id:target.recipe_id,task_signature:target.signature,phase:'POSITIONING',tempo_bpm:60,
     rubric_ids:[...RUBRICS],proof_format:copy(target.proof_formats.POSITIONING),slots:[],waits:[],steps:[],guidance_ids:[],source_refs:copy(target.source_refs),
-    foundation:{id:d.id,label:d.label,hand:d.hand,action:d.action,criterion:d.criterion,index:d.index,total:definitions.length},
+    foundation:{id:d.id,label:d.label,hand:d.hand,action:d.action,criterion:d.criterion,index:d.index,total:FOUNDATION_STEPS.length},
     speech_duration_seconds:null,count_in_voice_policy:'SPOKEN_INSTRUCTION_THEN_SHARED_AUDIO_COUNT_IN',
     materialized_clocks:{practice_seconds:b.clocks.practice_seconds,oral_response_seconds:0,transport_and_authored_wait_seconds:b.clocks.non_speech_seconds,response_ui_reference_seconds:0,actual_response_ui_seconds:null}};
   const guide=(text,{reveal=true,step=true}={})=>{

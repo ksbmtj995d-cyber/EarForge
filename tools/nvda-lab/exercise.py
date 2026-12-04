@@ -353,18 +353,41 @@ def run():
             hear("invalid answer", mark, error.split(".")[0])
             mark = activate(page, "#recall-skip", "Je ne sais pas")
             hear("answer feedback", mark, "Question passée")
-            # Enter an actual typed response on the next task with Windows keystrokes.
+            # Read the compiled pitches actually delivered to Web Audio after natural transport completion.
+            # The reference and target travel through the original player, without altering focus or speech.
             activate(page, "#recall-next", "Question suivante")
+            page.evaluate("""() => {
+                const prototype = EarForgeAudio.AudioEngine.prototype, original = prototype.playTimeline;
+                window.nvdaRecallPlans = [];
+                prototype.playTimeline = async function(plan, ...args) {
+                    const receipt = await original.call(this, plan, ...args);
+                    if (plan.spec?.kind === 'melody') {
+                        const pitches = plan.events.filter(e => e.kind === 'note' && e.role === 'target')
+                            .sort((a,b) => a.time-b.time).map(e => e.pitch);
+                        receipt.done.then(result => {
+                            if (result.status === 'ended') window.nvdaRecallPlans.push(pitches);
+                        });
+                    }
+                    return receipt;
+                };
+                window.restoreNvdaRecallObserver = () => { prototype.playTimeline = original; };
+            }""")
             activate(page, "#lab-listen", "Écouter")
             page.wait_for_function("() => !document.querySelector('#free-recall-input')?.disabled", timeout=45000)
+            pitches = page.evaluate("() => {restoreNvdaRecallObserver(); return nvdaRecallPlans;}")
+            if len(pitches) != 2 or len(pitches[0]) != 1 or len(pitches[1]) != 6:
+                raise AssertionError("Reference and six completed target notes required: " + repr(pitches))
+            degree_offsets = [0, 2, 4, 5, 7, 9, 11]
+            answer = " ".join(str(1 + degree_offsets.index(note - pitches[0][0])) for note in pitches[1])
             focus_name(page, "#free-recall-input", "Votre réponse")
-            for key in [0x35, 0x20, 0x34, 0x20, 0x32, 0x20, 0x33, 0x20, 0x32, 0x20, 0x31]:
-                send(key)
-            if page.locator("#free-recall-input").input_value() != "5 4 2 3 2 1":
+            for key in answer:
+                send(ord(key))
+            if page.locator("#free-recall-input").input_value() != answer:
                 raise AssertionError("The typed answer did not reach the actual input")
             mark = activate(page, "#free-recall-submit", "Valider")
             hear("typed answer", mark, "Réponse correcte")
-            report["typedFreeRecall"] = "5 4 2 3 2 1"
+            report["typedFreeRecall"] = answer
+            report["completedFreeRecallPitches"] = pitches
             # Complete the remaining free-recall prompts. The first response was deliberately skipped.
             # Read the actual result transition and its distinct return control.
             total_recall = 2

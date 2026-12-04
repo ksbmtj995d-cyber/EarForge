@@ -20,7 +20,7 @@ export const LEARNING_CONTRACT=Object.freeze({version:'1',journal_schema:JOURNAL
   prior_definitions:'EXACT_BOUND_BYTES_AND_EVENT_REPLAY_REQUIRED'});
 const P8_ORIGINAL_POLICY={schema:'piano.p8.policy_manifest.v1',version:'p8.1',content_sha256:'80ba3530bc4d34cda844ea2552878f3d49f71de03f7eef56b4890a8fc4b34218',
   base_bank_manifest:{program_id:'piano.p8.earforge',policy_version:'p8.1',content_sha256:'0a1db91d2a0783cf52d00ba0bfda1b47a4f7729f9b4dc7ada7391f3819fbbbf8'}};
-const CURRENT_DELIVERY=new Set(['piano.p7.delivery.v1','piano.p8.delivery.v1']);
+const CURRENT_DELIVERY=new Set(['piano.p7.delivery.v1','piano.p8.delivery.v1','piano.p8.delivery.v2']);
 const encoder=new TextEncoder(),equal=(a,b)=>stable(a)===stable(b);
 const abort=signal=>{if(signal?.aborted)throw Object.assign(new Error('Ouverture annulée ; le journal enregistré reste inchangé.'),{code:'OPEN_ABORTED',name:'AbortError'});};
 const defaultYield=()=>new Promise(resolve=>setTimeout(resolve,0));
@@ -188,12 +188,8 @@ export async function createCourseProgram({loader,manifest,policyManifest,readPo
   async function prepare(selection){
     live();if(!['READY','BLOCK'].includes(selection?.status))return selection;
     const b=selection.block;if(!b?.curriculum_node_id)fail('CURRICULUM_BOUND_BLOCK_REQUIRED');
-    if(env.curriculum.graph.foundation_node_ids?.length){
-      const f=state(),frontier=env.curriculum.buildCandidates(f,f.context),foundation=frontier.candidates.find(x=>x.kind==='FOUNDATION');
-      const incomplete=frontier.view.nodes.some(n=>n.role==='FOUNDATION'&&!n.work.ready);
-      if(incomplete&&(!foundation||b.kind!=='FOUNDATION'||b.curriculum_node_id!==foundation.curriculum_node_id||b.task_id!==foundation.task_id||b.foundation_id!==foundation.foundation_id))fail('FOUNDATION_PREREQUISITE_REQUIRED');
-    }
-    const delivery={schema:'piano.p8.delivery.v1',transport:'SEQUENTIAL',node_id:b.curriculum_node_id};
+    if(b.kind==='FOUNDATION')fail('RETIRED_FOUNDATION_VISIT');
+    const delivery={schema:b.kind==='ADAPTIVE_SCALE'?'piano.p8.delivery.v2':'piano.p8.delivery.v1',transport:'SEQUENTIAL',node_id:b.curriculum_node_id};
     const built=await env.bank.materialize(b.kind,parametersOf(b),delivery),f=state();
     if(b.kind==='ADAPTIVE_SCALE')env.scheduler.validatePreparationEnvelope(built.definition.parameters.generation_spec,b.phase,built.definition.parameters.preparation,f,legacyCore.withP7ColdProfile(f.context));
     await store.putDefinition(journal.head,manifest,built.definition);env.bank.register(built);
@@ -207,6 +203,7 @@ export async function createCourseProgram({loader,manifest,policyManifest,readPo
     if(Object.hasOwn(overrides,'learner_readiness'))fail('READINESS_REQUIRES_DURABLE_SESSION_INTENT');
     await yieldControl();live();const f=state(),intent=sessionIntent(),readiness=currentReadiness(),ctx={...f.context,...(intent?.preferred_node_id?{preferred_node_id:intent.preferred_node_id}:{}),...overrides,
       ...(readiness?{learner_readiness:readiness.value,learner_readiness_source:readiness.source,learner_readiness_sequence:readiness.sequence}:{})};
+    if(ctx.preferred_node_id?.startsWith('EARFORGE:FOUNDATION_NODE:v1:'))delete ctx.preferred_node_id;
     const budget=admittedBudget(available_seconds);
     const selection=env.curriculum.selectNext(f,ctx,{available_seconds:budget,execution_mode:'INTERACTIVE_BOUNDARIES_WITH_UNMEASURED_VOICE'});return prepare({...selection,p7_available_seconds:budget});
   }
@@ -282,6 +279,12 @@ export async function createCourseProgram({loader,manifest,policyManifest,readPo
     await player.closeVisit(visit_id,'stale-partial-control-preserved-new-whole-block-required');
     await player.closeSession(sessionId,'long-interruption-replan-explicit');
     return {...check,status:'OLD_WORK_PRESERVED_NEW_SESSION_REQUIRED',new_learner_reports_created:0};
+  }
+  const retiredVisits=env.facts.openVisits().filter(id=>journal.state.visits[id].template.foundation&&
+    env.temporal(journal.state,id,host.clock.utc()).status!=='RESULTS_ONLY_OR_CLOSE');
+  if(retiredVisits.length){
+    await player.recoverAfterProcessLoss();
+    for(const id of retiredVisits)await player.closeVisit(id,'retired-keyboard-course-preserve-recorded-work');
   }
   mark('READY',journal.state.sequence,journal.state.sequence);
   return Object.freeze({journal,player,bindings:env.bank.bindings,scheduler:env.scheduler,curriculum:env.curriculum,bundle,
