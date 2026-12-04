@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 import threading
 import time
 import traceback
@@ -26,6 +27,37 @@ def run():
     report = {"status": "FAIL", "actions": [], "speechCheckpoints": []}
     root = Path.cwd()
     site = root if (root / "release.json").is_file() else root / "public"
+    # Windows checkouts can translate LF into CRLF. Serve the immutable Git objects,
+    # and check the published manifest before attempting any assistive interaction.
+    prefix = "" if site == root else "public/"
+    def git_blob(path):
+        return subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{prefix}{path}"])
+    manifest_bytes = git_blob("INTEGRITE.json")
+    manifest = json.loads(manifest_bytes)
+    site = base / "immutable-public"
+    site.mkdir()
+    (site / "INTEGRITE.json").write_bytes(manifest_bytes)
+    # A single git process transports the entire manifest in its public order.
+    with subprocess.Popen(["git", "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as git:
+        for row in manifest["files"]:
+            name = row["path"]
+            target = site / name
+            if Path(name).is_absolute() or ".." in Path(name).parts:
+                raise AssertionError("Invalid public path")
+            git.stdin.write(f"HEAD:{prefix}{name}\n".encode("utf-8"))
+            git.stdin.flush()
+            header = git.stdout.readline().split()
+            if len(header) != 3 or header[1] != b"blob":
+                raise AssertionError("Git blob missing: " + name)
+            size = int(header[2])
+            raw = git.stdout.read(size)
+            if git.stdout.read(1) != b"\n" or size != row["bytes"] or hashlib.sha256(raw).hexdigest() != row["sha256"]:
+                raise AssertionError("Published bytes differ: " + name)
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes(raw)
+        git.stdin.close()
+        if git.wait(timeout=5):
+            raise AssertionError("Failed to read immutable Git objects")
     release = json.loads((site / "release.json").read_text(encoding="utf-8"))
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
@@ -115,7 +147,11 @@ def run():
             url = f"http://127.0.0.1:{server.server_port}/"
             page.goto(url, wait_until="load")
             page.bring_to_front()
-            page.locator("#plus").wait_for()
+            try:
+                page.locator("#plus").wait_for()
+            except Exception:
+                report["startupText"] = page.locator("body").inner_text()
+                raise
             activate(page, "#plus", "Plus")
             activate(page, "#plus-labs", "Laboratoire", expect="Laboratoire musical")
             page.locator("#free-recall-lab").wait_for()
