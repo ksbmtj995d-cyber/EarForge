@@ -29,30 +29,10 @@ print(winner[2])
 PY
 )
 export SIM_ID
-qa_inspector_home=$(mktemp -d)
-export QA_INSPECTOR_HOME="$qa_inspector_home"
-python3 - <<'PY_INSPECTOR'
-import urllib.request,tarfile,io,hashlib,base64,pathlib,os
-url='https://registry.npmjs.org/inspect-webkit/-/inspect-webkit-0.0.6.tgz'
-blob=urllib.request.urlopen(url,timeout=60).read()
-assert base64.b64encode(hashlib.sha512(blob).digest()).decode()=='6Qh20JsGU6oKxE3MlBJxKJ033kVoGgUQTukTkP2K3SuB0jndKNEuuU07e7y/3u/sbGHb4AIwH6RLzZI+dmLylg=='
-with tarfile.open(fileobj=io.BytesIO(blob)) as t:(pathlib.Path(os.environ['QA_INSPECTOR_HOME'])/'inspect.mjs').write_bytes(t.extractfile('package/dist/cli.js').read())
-PY_INSPECTOR
 xcrun simctl boot "$SIM_ID" || xcrun simctl bootstatus "$SIM_ID" -b
 xcrun simctl bootstatus "$SIM_ID" -b
-if [[ "${QA_MODE:-}" == "restore" ]]; then
- xcrun simctl shutdown "$SIM_ID"
- python3 qa-ios/restore-clip.py restore
- xcrun simctl boot "$SIM_ID"
- xcrun simctl bootstatus "$SIM_ID" -b
-fi
 xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLanguages -array en-US
 xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLocale -string en_US
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitScriptDebuggingEnabled -bool true
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitDeveloperExtrasEnabledPreferenceKey -bool true
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.webinspectord RemoteInspectionEnabled -bool true
-node "$QA_INSPECTOR_HOME/inspect.mjs" --port 9222 >qa-ios/results/inspector-bridge.log 2>&1 &
-qa_bridge=$!
 TEST_TLS_DIR=$(mktemp -d)
 export TEST_TLS_DIR
 cat >"$TEST_TLS_DIR/root.conf" <<'CERT'
@@ -81,12 +61,8 @@ xcrun simctl keychain "$SIM_ID" add-root-cert "$TEST_TLS_DIR/root.cer"
 python3 qa-ios/server.py >qa-ios/results/server.log 2>&1 &
 qa_server=$!
 finish() {
-  if [[ "${QA_MODE:-}" == "seed" ]]; then
-    python3 qa-ios/restore-clip.py capture || true
-  elif [[ "${QA_MODE:-}" == "restore" ]]; then
-    QA_INSPECT_MS=6000 node qa-ios/observe-storage.mjs at-exit || true
-    python3 qa-ios/storage-db.py at-exit || true
-  elif [[ "$QA_IOS_RUNTIME" == "26.2" ]]; then
+  python3 qa-ios/storage-db.py at-exit || true
+  if [[ "$QA_IOS_RUNTIME" == "26.2" ]]; then
     for port in 8767 8768; do
       xcrun simctl openurl "$SIM_ID" "https://127.0.0.1:$port/EarForge/qa-replay.html" || true
       for _ in {1..65}; do
@@ -95,16 +71,13 @@ finish() {
       done
     done
   fi
-  kill "$qa_server" "$qa_bridge" 2>/dev/null || true
+  kill "$qa_server" 2>/dev/null || true
 }
 trap finish EXIT
 for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done
-if [[ "${QA_MODE:-}" != 'restore' ]]; then
-    xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/ >qa-ios/results/prewarm.log 2>&1 &
-fi
+xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/ >qa-ios/results/prewarm.log 2>&1 &
 (cd qa-ios && xcodegen generate)
 xcodebuild -project qa-ios/EarForgeInstall.xcodeproj -scheme EarForgeInstall -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO -resultBundlePath qa-ios/results/Install.xcresult test CODE_SIGNING_ALLOWED=NO | tee qa-ios/results/xctest.log
-if [[ "${QA_MODE:-}" == "seed" || "${QA_MODE:-}" == "restore" ]]; then exit 0;fi
 python3 - <<'PY'
 import json,pathlib,subprocess,os,plistlib
 p=pathlib.Path('qa-ios/results')
