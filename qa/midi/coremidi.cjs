@@ -11,7 +11,7 @@ const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript'
 const server=http.createServer((req,res)=>{const n=new URL(req.url,permissionOrigin).pathname.slice(1)||'index.html';if(!inventory.has(n)){res.writeHead(404).end();return;}res.writeHead(200,{'Content-Type':mime[path.extname(n)]||'application/octet-stream'});fs.createReadStream(path.join(product,n)).pipe(res)});
 let browser,ports;
 async function main(){
-  assert.equal(report.manifestSha256,'15156f206cc14414412294c4f7105322c37961d10d8e27d446e370b5a8231117');assert.equal(report.release,'11.68.0');
+  assert.equal(report.manifestSha256,'e67c08451772ba9eb975fc219980f328551bc31ace56f857056adc02b2a5666b');assert.equal(report.release,'11.68.0');
   ports=spawn(process.env.NATIVE_PORTS,[],{stdio:['pipe','pipe','inherit']});
   const replies=readline.createInterface({input:ports.stdout})[Symbol.asyncIterator]();
   const reply=async expected=>{const msg=await replies.next();assert.equal(msg.value,expected,'CoreMIDI bridge reply');};
@@ -48,7 +48,9 @@ async function main(){
   await page.locator('#settings').click();
   async function expand(sel){const group=page.locator(sel).locator('xpath=ancestor::details');if(!await group.evaluate(n=>n.open))await group.locator('summary').click();}
   await expand('#session-guidance-setting');await page.locator('#session-guidance-setting').uncheck();
-  await page.locator('#sd').fill('60');await page.locator('#sd').dispatchEvent('change');
+  const tempoSlider=page.locator('#sd');await tempoSlider.focus();await tempoSlider.press('Home');
+  for(let step=0;step<12;step++)await tempoSlider.press('ArrowRight');
+  assert.equal(await tempoSlider.inputValue(),'60');
   await expand('#midi-input');await page.locator('#midi-input').check();await page.locator('#back').click();
   await page.locator('#plus').click();await page.locator('#plus-labs').click();await expand('#midi-lab');await page.locator('#midi-lab').click();
   async function capture(){
