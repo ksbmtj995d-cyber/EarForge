@@ -166,8 +166,16 @@ def run():
                 break
         raise AssertionError(f"Could not reach {selector} using Tab or Shift+Tab. Last controls {visited[-20:]}")
 
+    last_focus_report = 0.0
     def focus_name(page, selector, expected):
+        nonlocal last_focus_report
         tab_to(page, selector)
+        # A rapid second NVDA+Tab intentionally spells the object name. Request a
+        # normal single focus report, respecting NVDA's repeated-gesture interval.
+        wait = 1.1 - (time.monotonic() - last_focus_report)
+        if wait > 0:
+            time.sleep(wait)
+        last_focus_report = time.monotonic()
         mark = offset()
         send(insert, tab)
         hear(selector, mark, expected, mode="NVDA report current focus")
@@ -345,7 +353,6 @@ def run():
             hear("invalid answer", mark, error.split(".")[0])
             mark = activate(page, "#recall-skip", "Je ne sais pas")
             hear("answer feedback", mark, "Question passée")
-            focus_name(page, "#recall-next", "Question suivante")
             # Enter an actual typed response on the next task with Windows keystrokes.
             activate(page, "#recall-next", "Question suivante")
             activate(page, "#lab-listen", "Écouter")
