@@ -81,10 +81,13 @@ async function run(){
   await launch();await home();const tabCdp=await ctx.newCDPSession(page);
   const manifest=await tabCdp.send('Page.getAppManifest');assert.deepEqual(manifest.errors,[]);
   const installability=await tabCdp.send('Page.getInstallabilityErrors');assert.deepEqual(installability.installabilityErrors,[]);
-  state.installability={manifestUrl:manifest.url,issues:installability.installabilityErrors};
+  const manifestId=manifest.manifest.id;
+  assert.equal(new URL(manifestId).origin,new URL(url).origin);
+  assert.equal(manifest.manifest.startUrl,url);assert.equal(manifest.manifest.scope,url);
+  state.installability={manifestUrl:manifest.url,id:manifestId,startUrl:manifest.manifest.startUrl,scope:manifest.manifest.scope,issues:installability.installabilityErrors};
   if(fullChrome){
-    const control=await ctx.browser().newBrowserCDPSession();await tabCdp.send('PWA.install',{manifestId:url});
-    state.osInstallation=await control.send('PWA.getOsAppState',{manifestId:url});await control.detach();
+    const control=await ctx.browser().newBrowserCDPSession();await tabCdp.send('PWA.install',{manifestId});
+    state.osInstallation=await control.send('PWA.getOsAppState',{manifestId});await control.detach();
   }
   assert(!received.some(x=>x.name===bankPath));await snapshot('shell');
   await launch();await home();await openBank();await snapshot('partialPiano');
@@ -105,8 +108,8 @@ async function run(){
   await launch(!fullChrome);await ctx.setOffline(true);
   if(fullChrome){
     const control=await ctx.browser().newBrowserCDPSession();
-    const installed=await control.send('PWA.getOsAppState',{manifestId:url});
-    const launchInfo=await control.send('PWA.launch',{manifestId:url});let window;
+    const installed=await control.send('PWA.getOsAppState',{manifestId});
+    const launchInfo=await control.send('PWA.launch',{manifestId});let window;
     for(let i=0;i<180&&!window;i++){
       for(const candidate of ctx.pages()){
         const cdp=await ctx.newCDPSession(candidate);let info;
@@ -119,7 +122,7 @@ async function run(){
     const display=await page.evaluate(()=>matchMedia('(display-mode: standalone)').matches);
     assert(display,'Local standalone PWA');assert.equal(page.url(),url);
     assert.equal(await page.evaluate(()=>localStorage.getItem('earforge-pwa-retention-witness')),'survit');
-    state.osRelaunch={target:launchInfo.targetId,standalone:display,url:page.url(),manifestId:url,installed,serverClosed:true,sameProfileMarker:true};
+    state.osRelaunch={target:launchInfo.targetId,standalone:display,url:page.url(),manifestId,installed,serverClosed:true,sameProfileMarker:true};
     await control.detach();
   }else await home();
   await openBank();await waitText(/Tous les exercices de piano sont disponibles/);await page.locator('#piano-open').click();
