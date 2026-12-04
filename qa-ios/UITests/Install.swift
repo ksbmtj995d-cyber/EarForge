@@ -41,15 +41,35 @@ final class Install: XCTestCase {
     @MainActor func title(_ app: XCUIApplication) -> Bool {
         named(app,.button,"Plus").waitForExistence(timeout:95)
     }
+    @MainActor func tapVisible(_ element: XCUIElement, in app: XCUIApplication) throws {
+        for _ in 0..<9 {
+            let viewport=app.frame
+            let safe=viewport.insetBy(dx:18,dy:60)
+            let box=element.frame
+            let point=CGPoint(x:box.midX,y:box.midY)
+            if safe.contains(point) && !box.isEmpty {
+                let offset=CGVector(dx:point.x-viewport.minX,dy:point.y-viewport.minY)
+                app.coordinate(withNormalizedOffset:.zero).withOffset(offset).tap()
+                return
+            }
+            if point.y > safe.maxY { app.swipeUp() } else { app.swipeDown() }
+        }
+        try require(false,"Could not place the native button inside the viewport")
+    }
     @MainActor func openVersion(_ app: XCUIApplication, _ label: String) throws {
         let plus=named(app,.button,"Plus")
         try require(plus.waitForExistence(timeout:65),"Missing EarForge home in "+label)
-        plus.tap()
+        attach(label+"-home",app)
         let guide=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Guide.")
-        try require(guide.waitForExistence(timeout:8),"Missing guide")
-        for _ in 0..<7 { if guide.isHittable { break }; app.swipeUp() }; try require(guide.isHittable,"Guide is off screen"); guide.tap()
+        for _ in 0..<2 {
+            try tapVisible(plus,in:app)
+            if guide.waitForExistence(timeout:8) { break }
+        }
+        try require(guide.exists,"Missing guide after visible tap")
+        attach(label+"-more",app)
+        try tapVisible(guide,in:app)
         let version=named(app,.staticText,"Version 11.70.0")
-        if !version.exists { for _ in 0..<8 { app.swipeUp(); if version.exists { break } } }
+        if !version.waitForExistence(timeout:8) { for _ in 0..<8 { app.swipeUp(); if version.exists { break } } }
         try require(version.exists,"Version text missing in "+label)
         attach(label+"-version",app)
     }
