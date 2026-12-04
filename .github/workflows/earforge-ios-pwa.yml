@@ -11,6 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         runtime: ['26.2']
+        replicate: ['one','two']
     env:
       QA_IOS_RUNTIME: ${{ matrix.runtime }}
     runs-on: macos-15
@@ -35,7 +36,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: earforge-ios-installation-${{ matrix.runtime }}
+          name: earforge-ios-installation-${{ matrix.runtime }}-${{ matrix.replicate }}
           path: |
             qa-ios/results/*.*
             qa-ios/results/attachments/

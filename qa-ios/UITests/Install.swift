@@ -54,20 +54,32 @@ final class Install: XCTestCase {
         attach(label+"-version",app)
     }
     @MainActor func tapShare() throws {
-        let button=named(safari,.button,"Share")
-        if button.exists && button.isHittable { button.tap(); return }
-        for _ in 0..<3 {
-            let close=safari.buttons["xmark.circle.fill"]
-            let coach=marked(safari,"View Bookmarks, Share Menu")
-            if coach.exists && close.exists && close.isHittable { close.tap() }
-            let direct=elements(safari,.any,"label MATCHES[c] %@ OR identifier ==[c] %@","Share")
-            if direct.exists && direct.isHittable { direct.tap(); return }
-            let menu=["More","More Options","Page Menu","More Menu"].map{named(safari,.button,$0)}.first{$0.exists && $0.isHittable}
-            if let menu { menu.tap() }
-            if direct.waitForExistence(timeout:3) && direct.isHittable { direct.tap(); return }
-            attach("safari-more-menu",safari)
+        let direct=named(safari,.button,"Share")
+        func toolbarMore() -> XCUIElement? {
+            return safari.buttons.matching(NSPredicate(format:"label ==[c] %@ AND identifier != %@","More","MoreMenuItem")).allElementsBoundByIndex.first {
+                !$0.frame.isEmpty && $0.frame.minY > safari.frame.midY && $0.frame.maxX > safari.frame.midX
+            }
         }
-        throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action"])
+        for _ in 0..<8 {
+            if direct.exists && direct.isHittable { direct.tap();return }
+            if let more=toolbarMore() {
+                // Use the actual toolbar accessibility frame. A first-run coach overlay can mark the underlying control as not hittable.
+                if more.isHittable { more.tap() } else {
+                    let close=safari.buttons["xmark.circle.fill"]
+                    if close.exists && close.isHittable { close.tap();Thread.sleep(forTimeInterval:0.7) }
+                    if let visible=toolbarMore() {
+                        let rect=visible.frame
+                        safari.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:rect.midX,dy:rect.midY)).tap()
+                    }
+                }
+            } else {
+                let close=safari.buttons["xmark.circle.fill"]
+                if close.exists && close.isHittable { close.tap() } else { safari.swipeDown() }
+            }
+            if direct.waitForExistence(timeout:4) && direct.isHittable { direct.tap();return }
+            attach("safari-toolbar",safari)
+        }
+        throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action in Safari toolbar"])
     }
     @MainActor func launchIcon() throws {
         XCUIDevice.shared.press(.home)
