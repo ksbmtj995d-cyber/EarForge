@@ -3,10 +3,10 @@ import json, hashlib, os
 root=Path(__file__).resolve().parents[1]
 h=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 m=root/'INTEGRITE.json'
-expected='24e4b14c7d648554e6ee133c60b8659fd0225f47ec2ea6822be60840f61aff0f'
+expected='15156f206cc14414412294c4f7105322c37961d10d8e27d446e370b5a8231117'
 assert h(m)==expected
 document=json.loads(m.read_bytes())
-assert document['release']=='11.67.0'
+assert document['release']=='11.68.0'
 for item in document['files']:
     f=root/item['path']
     assert f.stat().st_size==item['bytes'] and h(f)==item['sha256'], item['path']

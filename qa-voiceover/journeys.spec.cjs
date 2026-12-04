@@ -40,7 +40,7 @@ for (const [name,route] of Object.entries(routes)){
    };
    try{
      await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
-     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.67.0');
+     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.68.0');
      try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=voiceOver.version;}catch{}
      step('Application loaded');
      for(const selector of route.enter){await page.locator(selector).click();step('Open route using the native page control',{selector});}
@@ -73,3 +73,46 @@ for (const [name,route] of Object.entries(routes)){
    finally{write();}
  });
 }
+
+// This journey traverses controls with VoiceOver itself, from the home screen.
+// The browser is used only to load the page and observe navigation results.
+test('reader-only singing journey', async ({page,voiceOver,browser})=>{
+  const file=path.join(__dirname,'results','voiceover-navigation.json');
+  const proof={browser:browser.version(),reader:'Apple VoiceOver',readerAsset:voiceOver.version,status:'RUNNING',steps:[]};
+  const record=(action,phrase,items={})=>{
+    proof.steps.push({action,phrase,...items});
+    fs.writeFileSync(file,JSON.stringify(proof,null,2));
+  };
+  async function findControl(pattern){
+    const current=await voiceOver.lastSpokenPhrase();
+    if(pattern.test(current))return current;
+    for(let n=0;n<28;n++){
+      await voiceOver.perform(voiceOver.keyboardCommands.findNextControl);
+      const spoken=await voiceOver.lastSpokenPhrase();
+      record('VO next control',spoken);
+      if(pattern.test(spoken))return spoken;
+    }
+    throw Error('VoiceOver did not find '+String(pattern));
+  }
+  async function activate(pattern,selector){
+    await findControl(pattern);
+    await voiceOver.act();
+    record('VO activate',await voiceOver.lastSpokenPhrase());
+    await page.locator(selector).first().waitFor({state:'visible'});
+  }
+  try{
+    await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
+    assert.equal(await page.evaluate(()=>EarForgeRelease.version),'11.68.0');
+    await voiceOver.navigateToWebContent();
+    record('VO entered web content',await voiceOver.lastSpokenPhrase());
+    await activate(/^Plus\b.*(?:button|bouton)/i,'#plus-vocal');
+    await activate(/(?:vocal|chant).*(?:button|bouton)/i,'#vocal-start');
+    await activate(/démarrer l.entraînement/i,'#vocal-read-instruction');
+    await findControl(/lire la consigne/i);
+    const instruction=await page.locator('#vocal-instruction').innerText();
+    assert(instruction.length>10);
+    record('Browser confirms the active instruction',null,{instruction});
+    proof.status='PASS';
+  }catch(e){proof.status='FAIL';proof.error=String(e.stack||e);throw e;}
+  finally{fs.writeFileSync(file,JSON.stringify(proof,null,2));}
+});
