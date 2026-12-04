@@ -1,0 +1,75 @@
+const { voiceOverTest: test } = require('@guidepup/playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {execFileSync} = require('node:child_process');
+const path = require('node:path');
+const origin='http://127.0.0.1:8765/';
+const routes={
+ home:{enter:[],control:'#start',match:/séance du jour|commencer|reprendre la séance/i},
+ chant:{enter:['#plus','#plus-vocal'],control:'#vocal-start',match:/démarrer l.entraînement/i,result:'#vocal-read-instruction',next:/lire la consigne/i},
+ piano:{enter:['#plus','#plus-piano'],control:'#piano-open',match:/parcours|passage|commencer/i,result:'#piano-workspace',scale:'#piano-task-title'},
+ laboratory:{enter:['#plus','#plus-labs'],control:'[data-tool-id]:visible',match:/.+/,result:'#lab-back',primary:'#lab-start'}
+};
+for (const [name,route] of Object.entries(routes)){
+ test(name, async({page,voiceOver,browser})=>{
+   const dir=path.join(__dirname,'results');fs.mkdirSync(dir,{recursive:true});
+   const file=path.join(dir,name+'.json'), state={name,status:'RUNNING',version:browser.version(),reader:'Apple VoiceOver',steps:[]};
+   const write=()=>fs.writeFileSync(file,JSON.stringify(state,null,2));
+   const step=(action,data={})=>{state.steps.push({at:new Date().toISOString(),action,...data});write();console.log(action,JSON.stringify(data).slice(0,350));};
+   const capture=async (action,fn)=>{
+     const previous=(await voiceOver.spokenPhraseLog()).length;
+     await fn();
+     const phrase=await voiceOver.lastSpokenPhrase();
+     const history=(await voiceOver.spokenPhraseLog()).slice(previous);
+     const item=await voiceOver.itemText();
+     step(action,{source:'VoiceOver',phrase,history,item});
+     return phrase;
+   };
+   const describe=async(selector,pattern)=>{
+     const loc=page.locator(selector).first();await loc.waitFor();
+     await loc.focus();await page.waitForTimeout(280);
+     let phrase=await capture('Describe the browser-focused control '+selector,()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));
+     if(!pattern.test(phrase)) {
+       // Ask VoiceOver to move its cursor to the keyboard focus explicitly.
+       if(voiceOver.keyboardCommands.moveToKeyboardFocus){
+         await voiceOver.perform(voiceOver.keyboardCommands.moveToKeyboardFocus,{capture:false});
+         phrase=await capture('Describe the current keyboard focus',()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));
+       }
+     }
+     assert.match(phrase,pattern);return phrase;
+   };
+   try{
+     await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
+     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.67.0');
+     try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=await voiceOver.version();}catch{}
+     step('Application loaded');
+     for(const selector of route.enter){await page.locator(selector).click();step('Open route using the native page control',{selector});}
+     if(name==='piano') await page.waitForFunction(()=>document.querySelector('#piano-open')?.disabled===false);
+     await page.locator(route.control).first().waitFor();
+     const title=await page.locator('main h1').first().innerText();
+     step('Visible browser heading',{title});
+     await voiceOver.navigateToWebContent();
+     step('VoiceOver entered the web content');
+     const label=await page.locator(route.control).first().getAttribute('aria-label');
+     const buttonText=await page.locator(route.control).first().innerText();
+     let target=route.match;
+     if(name==='laboratory'){const name=(label||buttonText).trim().split(/[.\n]/)[0].trim(); assert(name.length>2);target=new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');}
+     step('Native browser control for cross-check',{label,buttonText});
+     await describe(route.control,target);
+     if(route.result){
+       await capture('Activate using VoiceOver',()=>voiceOver.act());
+       await page.locator(route.result).waitFor({state:'visible',timeout:18000});
+       step('Browser reached destination after VoiceOver activation',{result:route.result});
+     }
+     if(route.next)await describe(route.result,route.next);
+     if(route.scale){const scale=await page.locator(route.scale).innerText();assert.match(scale,/do majeur, main droite, 1 octave, 60/i);step('Scale reached in browser',{scale});}
+     if(route.primary&&await page.locator(route.primary).count()){
+       await describe(route.primary,/démarrer|commencer/i);
+       await capture('Start the laboratory with VoiceOver',()=>voiceOver.act());
+       const listen=page.locator('#lab-listen');if(await listen.count()){await describe('#lab-listen',/écouter/i);}
+     }
+     state.status='PASS';
+   }catch(e){state.status='FAIL';state.error=String(e.stack||e);throw e;}
+   finally{write();}
+ });
+}

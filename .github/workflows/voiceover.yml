@@ -1,0 +1,42 @@
+name: EarForge macOS VoiceOver
+on:
+  push:
+    branches: ['qualification/voiceover-earforge']
+permissions:
+  contents: read
+jobs:
+  reader:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Validate the public application
+        run: |
+          mkdir -p qa-voiceover/results
+          sw_vers | tee qa-voiceover/results/macos.txt
+          python3 qa-voiceover/identity.py
+      - name: Set up the real VoiceOver reader
+        run: |
+          cd qa-voiceover
+          npx -y --min-release-age=0 --ignore-scripts=false @guidepup/setup@0.29.2 setup --ci
+          npm install --no-audit --no-fund --min-release-age=0
+          npx --min-release-age=0 --yes @guidepup/setup@0.29.2 install
+          npx playwright install webkit
+      - name: Run the keyboard journeys
+        run: |
+          cd qa-voiceover
+          npx playwright test --config config.cjs
+      - name: Save reader and platform observations
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-voiceover-observations
+          path: |
+            qa-voiceover/results
+            qa-voiceover/package-lock.json
+            qa-voiceover/test-results
