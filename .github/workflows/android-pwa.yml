@@ -43,11 +43,24 @@ jobs:
           sudo chmod 666 /dev/kvm
           sdkmanager "platform-tools" "emulator" "$(cat results/image.txt)" >results/sdk.log
           sdkmanager --list_installed >results/sdk-installed.txt
-          echo no | avdmanager create avd -f -n earforge-play --device pixel_6 -k "$(cat results/image.txt)" >results/avd.log
+          export ANDROID_USER_HOME="$RUNNER_TEMP/earforge-android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n earforge-play --path "$ANDROID_AVD_HOME/earforge-play.avd" --device pixel_6 -k "$(cat results/image.txt)" >results/avd.log
+          test -s "$ANDROID_AVD_HOME/earforge-play.avd/config.ini"
+          if ! test -s "$ANDROID_AVD_HOME/earforge-play.ini"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/earforge-play.avd" >"$ANDROID_AVD_HOME/earforge-play.ini"
+          fi
+          emulator -list-avds | tee results/avd-list.txt | grep -Fx earforge-play
           emulator @earforge-play -no-window -no-audio -no-snapshot -accel on -gpu swiftshader_indirect -memory 3072 -cores 2 -no-boot-anim >results/emulator.log 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true; kill "$emulator_pid" 2>/dev/null || true' EXIT
-          timeout 130 adb wait-for-device
+          for _ in {1..80}; do
+            kill -0 "$emulator_pid" || { cat results/emulator.log; exit 1; }
+            if adb get-state 2>/dev/null | grep -Fx device; then break; fi
+            sleep 2
+          done
+          timeout 10 adb wait-for-device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
