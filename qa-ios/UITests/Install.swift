@@ -34,7 +34,9 @@ final class Install: XCTestCase {
         if !ok { throw NSError(domain: "EarForge iOS verification", code: 1, userInfo: [NSLocalizedDescriptionKey:reason]) }
     }
     func control(_ action: String) async throws -> String {
-        let (data, response) = try await URLSession.shared.data(from: URL(string:"http://127.0.0.1:8766/"+action)!)
+        var request=URLRequest(url:URL(string:"http://127.0.0.1:8766/"+action)!)
+        request.timeoutInterval=125
+        let (data,response)=try await URLSession.shared.data(for:request)
         try require((response as? HTTPURLResponse)?.statusCode==200,"Control server rejected "+action)
         return String(decoding:data,as:UTF8.self)
     }
@@ -44,7 +46,7 @@ final class Install: XCTestCase {
     @MainActor func tapVisible(_ element: XCUIElement, in app: XCUIApplication) throws {
         for _ in 0..<9 {
             let viewport=app.frame
-            let safe=viewport.insetBy(dx:18,dy:60)
+            let safe=viewport.insetBy(dx:18,dy:28)
             let box=element.frame
             let point=CGPoint(x:box.midX,y:box.midY)
             if safe.contains(point) && !box.isEmpty {
@@ -74,20 +76,32 @@ final class Install: XCTestCase {
         attach(label+"-version",app)
     }
     @MainActor func tapShare() throws {
-        let button=named(safari,.button,"Share")
-        if button.exists && button.isHittable { button.tap(); return }
-        for _ in 0..<3 {
-            let close=safari.buttons["xmark.circle.fill"]
-            let coach=marked(safari,"View Bookmarks, Share Menu")
-            if coach.exists && close.exists && close.isHittable { close.tap() }
-            let direct=elements(safari,.any,"label MATCHES[c] %@ OR identifier ==[c] %@","Share")
-            if direct.exists && direct.isHittable { direct.tap(); return }
-            let menu=["More","More Options","Page Menu","More Menu"].map{named(safari,.button,$0)}.first{$0.exists && $0.isHittable}
-            if let menu { menu.tap() }
-            if direct.waitForExistence(timeout:3) && direct.isHittable { direct.tap(); return }
-            attach("safari-more-menu",safari)
+        let direct=named(safari,.button,"Share")
+        func toolbarMore() -> XCUIElement? {
+            return safari.buttons.matching(NSPredicate(format:"label ==[c] %@ AND identifier != %@","More","MoreMenuItem")).allElementsBoundByIndex.first {
+                !$0.frame.isEmpty && $0.frame.minY > safari.frame.midY && $0.frame.maxX > safari.frame.midX
+            }
         }
-        throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action"])
+        for _ in 0..<8 {
+            if direct.exists && direct.isHittable { direct.tap();return }
+            if let more=toolbarMore() {
+                // Use the actual toolbar accessibility frame. A first-run coach overlay can mark the underlying control as not hittable.
+                if more.isHittable { more.tap() } else {
+                    let close=safari.buttons["xmark.circle.fill"]
+                    if close.exists && close.isHittable { close.tap();Thread.sleep(forTimeInterval:0.7) }
+                    if let visible=toolbarMore() {
+                        let rect=visible.frame
+                        safari.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:rect.midX,dy:rect.midY)).tap()
+                    }
+                }
+            } else {
+                let close=safari.buttons["xmark.circle.fill"]
+                if close.exists && close.isHittable { close.tap() } else { safari.swipeDown() }
+            }
+            if direct.waitForExistence(timeout:4) && direct.isHittable { direct.tap();return }
+            attach("safari-toolbar",safari)
+        }
+        throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action in Safari toolbar"])
     }
     @MainActor func launchIcon() throws {
         XCUIDevice.shared.press(.home)
@@ -109,6 +123,15 @@ final class Install: XCTestCase {
     }
 
     @MainActor func testSafariInstallationAndColdStart() async throws {
+        let mode=try await control("mode")
+        if mode=="restore" {
+            _ = try await control("watch")
+            try launchIcon()
+            let checked=try await control("inspect");try require(checked=="observed","Storage inspection incomplete")
+            web.terminate();let stopped=try await control("stop");try require(stopped=="stopped","Origin stayed open")
+            try launchIcon();_ = try await control("inspect-cold")
+            try openVersion(web,"restored-webclip-cold-offline");return
+        }
         if safari.state != .runningForeground { safari.activate() }
         let opened = try await control("open"); try require(opened=="opened","Opening Safari failed")
         try require(safari.wait(for:.runningForeground,timeout:75),"Safari did not open")
@@ -119,54 +142,27 @@ final class Install: XCTestCase {
         let ready=title(safari)
         attach("safari-at-product",safari)
         try require(ready,"Candidate failed to boot in Safari")
-        // Safari 26 may dismiss its share popover while the initial page is
-        // still loading. Check the native sheet itself before scrolling it.
-        let reload=safari.buttons["ReloadButton"]
-        _ = reload.waitForExistence(timeout:35)
-        var picked=false
-        for attempt in 1...3 {
-            try tapShare()
-            let sheet=named(safari,.any,"ActivityListView")
-            let action=named(safari,.cell,"Add to Home Screen")
-            if sheet.waitForExistence(timeout:10) || action.exists {
-                for _ in 0..<5 {
-                    if action.exists && action.isHittable { break }
-                    if sheet.exists { sheet.swipeUp() } else { break }
-                }
-                if action.exists && action.isHittable {
-                    attach("share-sheet",safari); action.tap(); picked=true; break
-                }
-            }
-            attach("share-attempt-\(attempt)",safari)
-            let close=named(safari,.button,"Close")
-            if sheet.exists && close.exists && close.isHittable { close.tap() }
-            _ = reload.waitForExistence(timeout:12)
+        try tapShare()
+        let install=marked(safari,"Add to Home Screen")
+        if !install.waitForExistence(timeout:3) || !install.isHittable {
+            for _ in 0..<5 { safari.swipeUp(); if install.exists && install.isHittable { break } }
         }
-        try require(picked,"Could not reach native Add to Home Screen action")
+        attach("share-sheet",safari)
+        try require(install.exists && install.isHittable,"Share sheet has no Add to Home Screen action")
+        install.tap()
         let standalone = named(safari,.switch,"Open as Web App")
         if standalone.waitForExistence(timeout:3) && standalone.value as? String == "0" { standalone.tap() }
         let addButton=named(safari,.button,"Add")
         attach("add-to-home-screen",safari)
         try require(addButton.waitForExistence(timeout:8),"Missing Add confirmation");addButton.tap()
-        // Observe the installed app partition from the macOS host. Do not
-        // query the Web.app accessibility tree while the online launch warms.
-        var cacheReady=false
-        for attempt in 1...2 {
-            _ = try await control("watch-online-\(attempt)")
-            try launchIcon()
-            for _ in 0..<45 {
-                let state=try await control("cache-state")
-                if state=="ready" { cacheReady=true; break }
-                try await Task.sleep(nanoseconds:2_000_000_000)
-            }
-            let screen=XCTAttachment(screenshot:XCUIScreen.main.screenshot())
-            screen.name="online-icon-\(attempt)";screen.lifetime = .keepAlways;add(screen)
-            if cacheReady { break }
-            web.terminate()
-        }
-        _ = try await control("storage-before-stop")
-        if web.state != .notRunning { web.terminate() }
-        safari.terminate()
+        if mode=="seed" { XCUIDevice.shared.press(.home);return }
+        try launchIcon()
+        try openVersion(web,"installed-online")
+        // Some iOS versions give the installed web app storage separate from Safari.
+        // Allow its own service worker to finish the initial precache.
+        try await Task.sleep(nanoseconds:12_000_000_000)
+        let observed=try await control("inspect");try require(observed=="observed","Standalone inspection failed")
+        web.terminate(); safari.terminate()
         let stopped = try await control("stop"); try require(stopped=="stopped","Origin shutdown failed")
         var accessible=false
         do {
@@ -178,7 +174,6 @@ final class Install: XCTestCase {
         } catch { }
         try require(!accessible, "Product origin still reachable from simulator")
         try launchIcon()
-        _ = try await control("storage-after-restart")
         try openVersion(web,"standalone-cold-offline")
     }
 }

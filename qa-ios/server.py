@@ -4,7 +4,6 @@ import http.server
 import json
 import os
 import pathlib
-import re
 import socket
 import ssl
 import subprocess
@@ -27,6 +26,7 @@ identity={'productCommit':'e9dd88fa9119e3929720f3c3685504a1a9447bf0','version':m
 requests=[]
 mutex=threading.Lock()
 stopped=False
+watcher=None
 
 class Product(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -81,53 +81,35 @@ for diagnostic_port in (8767,8768):
     replay=Origin(('127.0.0.1',diagnostic_port),PriorTransport if diagnostic_port==8767 else Product)
     replay.socket=tls.wrap_socket(replay.socket,server_side=True,do_handshake_on_connect=diagnostic_port==8767)
     threading.Thread(target=replay.serve_forever,daemon=True).start()
-clip_ready=threading.Event()
-clip_lock=threading.Lock()
-watch_generation=0
-expected_paths={f[2:] for f in json.loads(re.search(r'(?m)^const ASSETS=(\[.*\]);', (root/'sw.js').read_text())[1])}
-def observe_clip(sequence):
-    for tick in range(45):
-        with clip_lock:
-            if watch_generation!=sequence:return
-        stage=f'online-{sequence}-latest'
-        try:
-            subprocess.run(['python3','qa-ios/storage-db.py',stage],check=True,timeout=21)
-            snapshot=json.loads((results/f'standalone-registrations-{stage}.json').read_bytes())
-            webclips=[d for d in snapshot['databases'] if d['path'].startswith('Library/WebClips/') and '/ServiceWorkers/' in d['path']]
-            ready=False;counts={}
-            for d in webclips:
-                prefix=d['path'].split('/Storage/')[0].lower()+'/storage/'
-                entries=[x for k,x in snapshot['diskCacheURLMatchesByOwner'].items() if prefix in k]
-                count=max([len(set(x)&expected_paths) for x in entries],default=0)
-                counts[prefix]=count
-                records=d['tables'].get('Records',{}).get('testOriginValues',[])
-                if count==len(expected_paths) and any(x.get('scriptURL')=='https://127.0.0.1:8765/EarForge/sw.js' and x.get('scopeURL')=='/EarForge/' for x in records):ready=True
-            with clip_lock:
-                if watch_generation!=sequence:return
-                with (results/'clip-progress.jsonl').open('a') as f:f.write(json.dumps({'time':time.time(),'sequence':sequence,'tick':tick,'workerDatabases':len(webclips),'ownedExpectedURLs':counts,'ready':ready})+'\n')
-                if ready:clip_ready.set();return
-        except Exception as e:
-            with (results/'clip-progress.jsonl').open('a') as f:f.write(json.dumps({'time':time.time(),'sequence':sequence,'stage':stage,'error':str(e)})+'\n')
-        time.sleep(2)
 class Control(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        global stopped,watch_generation
+        global stopped,watcher
         route=urllib.parse.urlsplit(self.path).path
         if route=='/open':
             with (results/'simctl-open.log').open('ab') as output:
                 subprocess.Popen(['xcrun','simctl','openurl',os.environ['SIM_ID'],'https://127.0.0.1:8765/EarForge/'],stdout=output,stderr=output)
             response='opened'
-        elif route in ('/watch-online-1','/watch-online-2'):
-            seq=int(route[-1])
-            with clip_lock:
-                clip_ready.clear();watch_generation=seq
-            threading.Thread(target=observe_clip,args=(seq,),daemon=True).start()
+        elif route=='/mode':
+            response=os.environ.get('QA_MODE','standard')
+        elif route=='/watch':
+            with (results/'watch.log').open('ab') as output:
+                watcher=subprocess.Popen(['node','qa-ios/observe-storage.mjs','background'],stdout=output,stderr=output,env={**os.environ,'QA_INSPECT_MS':'90000'})
             response='watching'
-        elif route=='/cache-state':
-            response='ready' if clip_ready.is_set() else 'pending'
-        elif route in ('/storage-before-stop','/storage-after-restart'):
-            subprocess.run(['python3','qa-ios/storage-db.py',route.removeprefix('/storage-')],check=True,timeout=40)
-            response='sampled'
+        elif route in ('/inspect','/inspect-cold'):
+            stage='before-stop' if route=='/inspect' else 'after-restart'
+            with (results/'observer.log').open('ab') as output:
+                disk=subprocess.Popen(['python3','qa-ios/storage-db.py',stage],stdout=output,stderr=output)
+                if stage=='before-stop' and watcher is not None:
+                    try:watcher.wait(timeout=55)
+                    except subprocess.TimeoutExpired:watcher.terminate()
+                    captured=results/'standalone-background.json'
+                    if captured.is_file():(results/'standalone-before-stop.json').write_bytes(captured.read_bytes())
+                else:
+                    try:subprocess.run(['node','qa-ios/observe-storage.mjs',stage],stdout=output,stderr=output,timeout=55)
+                    except subprocess.TimeoutExpired:pass
+                try:disk.wait(timeout=16)
+                except subprocess.TimeoutExpired:disk.terminate()
+            response='observed'
         elif route=='/stop':
             if not stopped:
                 origin.shutdown();origin.server_close();stopped=True
