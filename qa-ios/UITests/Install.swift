@@ -99,14 +99,30 @@ final class Install: XCTestCase {
         let ready=title(safari)
         attach("safari-at-product",safari)
         try require(ready,"Candidate failed to boot in Safari")
-        try tapShare()
-        let install=marked(safari,"Add to Home Screen")
-        if !install.waitForExistence(timeout:3) || !install.isHittable {
-            for _ in 0..<5 { safari.swipeUp(); if install.exists && install.isHittable { break } }
+        // Safari 26 may dismiss its share popover while the initial page is
+        // still loading. Check the native sheet itself before scrolling it.
+        let reload=safari.buttons["ReloadButton"]
+        _ = reload.waitForExistence(timeout:35)
+        var picked=false
+        for attempt in 1...3 {
+            try tapShare()
+            let sheet=named(safari,.any,"ActivityListView")
+            let action=named(safari,.cell,"Add to Home Screen")
+            if sheet.waitForExistence(timeout:10) || action.exists {
+                for _ in 0..<5 {
+                    if action.exists && action.isHittable { break }
+                    if sheet.exists { sheet.swipeUp() } else { break }
+                }
+                if action.exists && action.isHittable {
+                    attach("share-sheet",safari); action.tap(); picked=true; break
+                }
+            }
+            attach("share-attempt-\(attempt)",safari)
+            let close=named(safari,.button,"Close")
+            if sheet.exists && close.exists && close.isHittable { close.tap() }
+            _ = reload.waitForExistence(timeout:12)
         }
-        attach("share-sheet",safari)
-        try require(install.exists && install.isHittable,"Share sheet has no Add to Home Screen action")
-        install.tap()
+        try require(picked,"Could not reach native Add to Home Screen action")
         let standalone = named(safari,.switch,"Open as Web App")
         if standalone.waitForExistence(timeout:3) && standalone.value as? String == "0" { standalone.tap() }
         let addButton=named(safari,.button,"Add")
@@ -117,6 +133,7 @@ final class Install: XCTestCase {
         // Some iOS versions give the installed web app storage separate from Safari.
         // Allow its own service worker to finish the initial precache.
         try await Task.sleep(nanoseconds:12_000_000_000)
+        let storage = try await control("storage-before-stop"); try require(storage=="sampled","Could not record standalone storage")
         web.terminate(); safari.terminate()
         let stopped = try await control("stop"); try require(stopped=="stopped","Origin shutdown failed")
         var accessible=false
@@ -130,5 +147,6 @@ final class Install: XCTestCase {
         try require(!accessible, "Product origin still reachable from simulator")
         try launchIcon()
         try openVersion(web,"standalone-cold-offline")
+        _ = try await control("storage-after-restart")
     }
 }

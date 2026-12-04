@@ -61,6 +61,7 @@ xcrun simctl keychain "$SIM_ID" add-root-cert "$TEST_TLS_DIR/root.cer"
 python3 qa-ios/server.py >qa-ios/results/server.log 2>&1 &
 qa_server=$!
 finish() {
+  python3 qa-ios/storage-db.py at-exit || true
   if [[ "$QA_IOS_RUNTIME" == "26.2" ]]; then
     for port in 8767 8768; do
       xcrun simctl openurl "$SIM_ID" "https://127.0.0.1:$port/EarForge/qa-replay.html" || true
