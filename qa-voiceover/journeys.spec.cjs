@@ -31,8 +31,8 @@ for (const [name,route] of Object.entries(routes)){
      let phrase=await capture('Describe the browser-focused control '+selector,()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));
      if(!pattern.test(phrase)) {
        // Ask VoiceOver to move its cursor to the keyboard focus explicitly.
-       if(voiceOver.keyboardCommands.moveToKeyboardFocus){
-         await voiceOver.perform(voiceOver.keyboardCommands.moveToKeyboardFocus,{capture:false});
+       if(voiceOver.keyboardCommands.moveCursorToKeyboardFocus){
+         await voiceOver.perform(voiceOver.keyboardCommands.moveCursorToKeyboardFocus,{capture:false});
          phrase=await capture('Describe the current keyboard focus',()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));
        }
      }
@@ -41,7 +41,7 @@ for (const [name,route] of Object.entries(routes)){
    try{
      await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
      state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.67.0');
-     try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=await voiceOver.version();}catch{}
+     try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=voiceOver.version;}catch{}
      step('Application loaded');
      for(const selector of route.enter){await page.locator(selector).click();step('Open route using the native page control',{selector});}
      if(name==='piano') await page.waitForFunction(()=>document.querySelector('#piano-open')?.disabled===false);
@@ -53,7 +53,7 @@ for (const [name,route] of Object.entries(routes)){
      const label=await page.locator(route.control).first().getAttribute('aria-label');
      const buttonText=await page.locator(route.control).first().innerText();
      let target=route.match;
-     if(name==='laboratory'){const name=(label||buttonText).trim().split(/[.\n]/)[0].trim(); assert(name.length>2);target=new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');}
+     if(name==='laboratory'){const name=(await page.locator(route.control).first().locator('strong').innerText()).trim(); assert(name.length>2);target=new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');}
      step('Native browser control for cross-check',{label,buttonText});
      await describe(route.control,target);
      if(route.result){
