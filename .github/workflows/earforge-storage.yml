@@ -1,0 +1,37 @@
+name: EarForge public IndexedDB storage qualification
+on:
+  push:
+    branches: [qualification/stockage-earforge-72]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: harness
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: d747047eb0ffbfc92c0196cd3fabd00c35cc4021
+          path: product
+          persist-credentials: false
+      - name: Prepare browser and verify public bytes
+        working-directory: harness
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.62.1
+          mkdir -p results
+          echo "EARFORGE_PUBLIC=$GITHUB_WORKSPACE/product" >> "$GITHUB_ENV"
+          echo "CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          google-chrome --version > results/chrome.txt
+      - name: Record 5000 events, repeat writes and reopen the browser profile
+        working-directory: harness
+        run: node qa/storage.cjs > results/5000.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: earforge-public-storage
+          path: harness/results/
+          if-no-files-found: error
