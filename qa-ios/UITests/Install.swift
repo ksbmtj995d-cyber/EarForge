@@ -48,7 +48,7 @@ final class Install: XCTestCase {
         let guide=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Guide.")
         try require(guide.waitForExistence(timeout:8),"Missing guide")
         for _ in 0..<7 { if guide.isHittable { break }; app.swipeUp() }; try require(guide.isHittable,"Guide is off screen"); guide.tap()
-        let version=named(app,.staticText,"Version 11.71.0")
+        let version=named(app,.staticText,"Version 11.72.0")
         if !version.exists { for _ in 0..<8 { app.swipeUp(); if version.exists { break } } }
         try require(version.exists,"Version text missing in "+label)
         attach(label+"-version",app)
