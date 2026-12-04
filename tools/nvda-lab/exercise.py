@@ -142,16 +142,29 @@ def run():
     def tab_to(page, selector):
         visited = []
         for _ in range(100):
-            if page.evaluate("(s) => document.activeElement?.matches(s) || false", selector):
-                report["actions"].append(dict(action="navigate", selector=selector, tabs=len(visited)))
+            relation = page.evaluate("""s => {
+                const destination = document.querySelector(s), current = document.activeElement;
+                if (!destination) return 'missing';
+                if (current === destination) return 'reached';
+                if (!current || current === document.body) return 'forward';
+                return current.compareDocumentPosition(destination) & Node.DOCUMENT_POSITION_PRECEDING
+                    ? 'backward' : 'forward';
+            }""", selector)
+            if relation == "missing":
+                raise AssertionError("Control not present: " + selector)
+            if relation == "reached":
+                report["actions"].append(dict(action="navigate", selector=selector, keys=visited))
                 return
-            send(tab)
+            if relation == "backward":
+                send(0x10, tab)
+            else:
+                send(tab)
             page.wait_for_timeout(120)
             active = page.evaluate("() => document.activeElement?.id || document.activeElement?.tagName || ''")
-            visited.append(active)
-            if len(visited) > 20 and len(set(visited[-12:])) == 1:
+            visited.append(("Shift+Tab" if relation == "backward" else "Tab", active))
+            if len(visited) > 12 and len(set(visited[-12:])) == 1:
                 break
-        raise AssertionError(f"Could not reach {selector} by Tab. Last controls {visited[-20:]}")
+        raise AssertionError(f"Could not reach {selector} using Tab or Shift+Tab. Last controls {visited[-20:]}")
 
     def focus_name(page, selector, expected):
         tab_to(page, selector)
