@@ -88,6 +88,11 @@ class Control(http.server.BaseHTTPRequestHandler):
             with (results/'simctl-open.log').open('ab') as output:
                 subprocess.Popen(['xcrun','simctl','openurl',os.environ['SIM_ID'],'https://127.0.0.1:8765/EarForge/'],stdout=output,stderr=output)
             response='opened'
+        elif route=='/inspect':
+            for command in (['node','qa-ios/observe-storage.mjs'],['python3','qa-ios/storage-db.py']):
+                try:subprocess.run(command,timeout=55)
+                except subprocess.TimeoutExpired:pass
+            response='observed'
         elif route=='/stop':
             if not stopped:
                 origin.shutdown();origin.server_close();stopped=True

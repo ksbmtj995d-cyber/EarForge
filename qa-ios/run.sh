@@ -29,10 +29,24 @@ print(winner[2])
 PY
 )
 export SIM_ID
+qa_inspector_home=$(mktemp -d)
+export QA_INSPECTOR_HOME="$qa_inspector_home"
+python3 - <<'PY_INSPECTOR'
+import urllib.request,tarfile,io,hashlib,base64,pathlib,os
+url='https://registry.npmjs.org/inspect-webkit/-/inspect-webkit-0.0.6.tgz'
+blob=urllib.request.urlopen(url,timeout=60).read()
+assert base64.b64encode(hashlib.sha512(blob).digest()).decode()=='6Qh20JsGU6oKxE3MlBJxKJ033kVoGgUQTukTkP2K3SuB0jndKNEuuU07e7y/3u/sbGHb4AIwH6RLzZI+dmLylg=='
+with tarfile.open(fileobj=io.BytesIO(blob)) as t:(pathlib.Path(os.environ['QA_INSPECTOR_HOME'])/'inspect.mjs').write_bytes(t.extractfile('package/dist/cli.js').read())
+PY_INSPECTOR
 xcrun simctl boot "$SIM_ID" || xcrun simctl bootstatus "$SIM_ID" -b
 xcrun simctl bootstatus "$SIM_ID" -b
 xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLanguages -array en-US
 xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLocale -string en_US
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitScriptDebuggingEnabled -bool true
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitDeveloperExtrasEnabledPreferenceKey -bool true
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.webinspectord RemoteInspectionEnabled -bool true
+node "$QA_INSPECTOR_HOME/inspect.mjs" --port 9222 >qa-ios/results/inspector-bridge.log 2>&1 &
+qa_bridge=$!
 TEST_TLS_DIR=$(mktemp -d)
 export TEST_TLS_DIR
 cat >"$TEST_TLS_DIR/root.conf" <<'CERT'
@@ -70,7 +84,7 @@ finish() {
       done
     done
   fi
-  kill "$qa_server" 2>/dev/null || true
+  kill "$qa_server" "$qa_bridge" 2>/dev/null || true
 }
 trap finish EXIT
 for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done

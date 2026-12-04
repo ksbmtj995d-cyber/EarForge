@@ -117,6 +117,7 @@ final class Install: XCTestCase {
         // Some iOS versions give the installed web app storage separate from Safari.
         // Allow its own service worker to finish the initial precache.
         try await Task.sleep(nanoseconds:12_000_000_000)
+        let observed=try await control("inspect");try require(observed=="observed","Standalone inspection failed")
         web.terminate(); safari.terminate()
         let stopped = try await control("stop"); try require(stopped=="stopped","Origin shutdown failed")
         var accessible=false
