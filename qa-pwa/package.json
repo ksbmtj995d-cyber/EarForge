@@ -1,6 +1,6 @@
 {
   "name": "earforge-pwa-desktop-qualification",
-  "version": "11.71.0",
+  "version": "11.72.0",
   "private": true,
   "devDependencies": {
     "playwright": "1.62.1"
