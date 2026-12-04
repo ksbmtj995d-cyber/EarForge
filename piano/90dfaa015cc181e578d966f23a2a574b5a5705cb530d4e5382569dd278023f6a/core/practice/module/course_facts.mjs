@@ -1,12 +1,9 @@
 import {copy,fail} from './indexed_journal.mjs';
-import * as oral from "../../foundation/module/oral_policy.mjs";
 import {legacyFeedback} from './learner_feedback.mjs';
 import {legacyCore} from '../portable/piano_runtime.mjs';
 import {createProofIndex,indexState} from '../curriculum/proof_state.mjs';
 import {createServiceIndex} from '../curriculum/service_policy.mjs';
 
-const add=(map,key,value)=>{if(!map.has(key))map.set(key,[]);map.get(key).push(value);};
-const contextKey=e=>e.descriptor?.gesture_facets?`${e.descriptor.mode_id}|${e.descriptor.tonic_pc}`:'__LEGACY__';
 const blankHistory=()=>({completed_blocks:0,strand_practice_seconds:Object.create(null),tonic_practice_seconds:Object.create(null),
   last_strand:null,last_parent_target_id:null,blocks_this_appointment:0,maintenance_practice_this_appointment:0,recent_blocks:[],recent_appointments:[]});
 const blankCost=()=>({practice_used_seconds:0,oral_response_used_seconds:0,non_speech_used_seconds:0,measured_speech_seconds:0,
@@ -28,7 +25,7 @@ function declaredAttemptTiming(visit,state,reportedAt){
 
 export function createCourseFacts({reducer,curriculum,scheduler,componentRecipes=()=>[],bundle={}}){
   let cursor=0,coarseCursor=0,guidanceCursor=0,lastAbsence=null;
-  const proofIndex=createProofIndex(id=>curriculum.targetFor(id)),{evidence,exposures,evidence_by_target,exposures_by_context}=proofIndex,unassessed_observations=[];
+  const proofIndex=createProofIndex(id=>curriculum.targetFor(id)),{evidence,exposures,evidence_by_target}=proofIndex,unassessed_observations=[];
   const guidanceByRecipe=new Map(),fineByDelivery=new Map(),openVisits=new Set(),costBySession=new Map(),historyBySession=new Map(),activeInstructions=new Map(),intentsBySession=new Map();
   const metadata={latest_declaration:null,latest_goals:null,latest_readiness:null};
   const recipeTargets=new Map(),componentParents=new Map(),familiar=new Set(),dirtyRecipes=new Set();

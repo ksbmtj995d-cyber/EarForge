@@ -1,3 +1,4 @@
+import {bindOfflineBank} from './offline_bank.mjs';
 import {createCourseProgram} from "../core/practice/module/course_program.mjs";
 import {IndexedP7Store} from "../core/practice/module/persistent_store.mjs";
 import {createResourceLoader} from "../core/foundation/module/resource_pack.mjs";
@@ -77,6 +78,12 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
       </div><p id="piano-extent-availability"></p><p id="piano-rate-summary"></p></details><p>Le départ sera vérifié. Choisir un objectif ne le valide pas.</p>
       <div class="primary-actions"><button type="submit" id="piano-open" disabled>Commencer ce parcours</button><button id="piano-cancel-setup" type="button" hidden>Revenir au passage</button></div></form>
     </section><button type="button" id="piano-cancel-open" hidden>Annuler l’ouverture</button>
+    <details id="piano-offline-details" class="card"><summary>Exercices de piano hors connexion</summary>
+      <p id="piano-offline-status" role="status" aria-live="polite" aria-atomic="true">Vérification de la disponibilité.</p>
+      <button type="button" id="piano-offline-install" disabled>Télécharger tous les exercices de piano</button>
+      <button type="button" id="piano-offline-cancel" hidden>Annuler le téléchargement</button>
+      <button type="button" id="piano-offline-remove" disabled>Libérer les exercices de piano de cet appareil</button>
+    </details>
     <section id="piano-workspace" hidden>
       <section id="piano-preparation" class="card" aria-labelledby="piano-preparation-title"><h2 id="piano-preparation-title" tabindex="-1">Ma séance</h2>
         <p id="piano-goals"></p><p id="piano-readiness-state"></p><p id="piano-budget"></p>
@@ -346,6 +353,7 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
     const config=parse(await readBytes('module.json'));alive();manifest=await pinned(config.program_manifest);alive();policyManifest=await pinned(config.policy_manifest);alive();const resources=await pinned(config.resource_manifest);alive();
     loader=createResourceLoader({manifest:resources,readBytes:p=>readBytes('bank/'+p),digest:shaBytes,maxResourceBytes:16*1024*1024,maxCachedBytes:4*1024*1024});loaded=true;buttons();tell('Piano prêt.');
   })();ready.catch(problem);
+  listeners.push(bindOfflineBank(root));
   bind('back','click',()=>{dispose();onBack();},{exclusive:false});
   bind('entry-form','submit',(_,owner)=>launch(owner,{openProfile:declaration(),record:true}));bind('resume','click',(_,owner)=>launch(owner,{openProfile:null}));
   bind('cancel-open','click',()=>{opening?.abort();if(operation)operation.cancelled=true;tell('Ouverture annulée.');},{exclusive:false});
