@@ -1,0 +1,43 @@
+name: EarForge iPhone installation
+on:
+  push:
+    branches: [qualification/ios-earforge-70]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ['18.6', '26.2']
+    env:
+      QA_IOS_RUNTIME: ${{ matrix.runtime }}
+    runs-on: macos-15
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare simulator test project
+        run: |
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen --version
+      - name: Install from Safari and restart from SpringBoard offline
+        run: bash qa-ios/run.sh
+      - name: Export the test evidence
+        if: always()
+        run: |
+          mkdir -p qa-ios/results
+          if [[ -e qa-ios/results/Install.xcresult ]]; then
+            xcrun xcresulttool export attachments --path qa-ios/results/Install.xcresult --output-path qa-ios/results/attachments || true
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: earforge-ios-installation-${{ matrix.runtime }}
+          path: |
+            qa-ios/results/*.*
+            qa-ios/results/attachments/
+            !qa-ios/results/Install.xcresult/**
+            !qa-ios/results/Install.xcresult
