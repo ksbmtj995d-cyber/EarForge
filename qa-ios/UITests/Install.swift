@@ -54,25 +54,38 @@ final class Install: XCTestCase {
         attach(label+"-version",app)
     }
     @MainActor func tapShare() throws {
-        let share = named(safari,.button,"Share")
-        if !share.waitForExistence(timeout:3) {
-            let menu = ["More","More Options","Page Menu","More Menu"].map{named(safari,.button,$0)}.first{$0.exists && $0.isHittable}
+        let button=named(safari,.button,"Share")
+        if button.exists && button.isHittable { button.tap(); return }
+        for _ in 0..<3 {
+            let close=safari.buttons["xmark.circle.fill"]
+            let coach=marked(safari,"View Bookmarks, Share Menu")
+            if coach.exists && close.exists && close.isHittable { close.tap() }
+            let direct=elements(safari,.any,"label MATCHES[c] %@ OR identifier ==[c] %@","Share")
+            if direct.exists && direct.isHittable { direct.tap(); return }
+            let menu=["More","More Options","Page Menu","More Menu"].map{named(safari,.button,$0)}.first{$0.exists && $0.isHittable}
             if let menu { menu.tap() }
+            if direct.waitForExistence(timeout:3) && direct.isHittable { direct.tap(); return }
+            attach("safari-more-menu",safari)
         }
-        let shareMenu = marked(safari,"Share")
-        try require(shareMenu.waitForExistence(timeout:7),"Share control missing")
-        if share.exists && share.isHittable { share.tap() } else { shareMenu.tap() }
+        throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action"])
     }
     @MainActor func launchIcon() throws {
         XCUIDevice.shared.press(.home)
-        let icon=elements(spring,.icon,"label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@","EarForge")
-        if !icon.waitForExistence(timeout:3) {
-            for _ in 0..<4 { spring.swipeLeft(); if icon.exists && icon.isHittable { break } }
+        _ = spring.wait(for:.runningForeground,timeout:8)
+        let icons=spring.descendants(matching:.icon).matching(NSPredicate(format:"label BEGINSWITH[c] %@ OR identifier BEGINSWITH[c] %@","EarForge","EarForge"))
+        func visible() -> XCUIElement? {
+            icons.allElementsBoundByIndex.first { $0.exists && !$0.frame.isEmpty && $0.isHittable }
         }
-        try require(icon.exists && icon.isHittable,"Missing SpringBoard icon")
-        attach("home-screen-icon",spring); icon.tap()
-        try require(web.wait(for:.runningForeground,timeout:16),"Icon did not launch the standalone Web.app")
-        try require(safari.state != .runningForeground,"Icon opened a Safari tab")
+        for _ in 0..<5 {
+            if let icon=visible() {
+                attach("home-screen-icon",spring);icon.tap()
+                try require(web.wait(for:.runningForeground,timeout:25),"Icon did not launch the standalone Web.app")
+                try require(safari.state != .runningForeground,"Icon opened a Safari tab")
+                return
+            }
+            spring.swipeLeft()
+        }
+        throw NSError(domain:"EarForge iOS verification",code:3,userInfo:[NSLocalizedDescriptionKey:"Missing visible SpringBoard icon"])
     }
 
     @MainActor func testSafariInstallationAndColdStart() async throws {
