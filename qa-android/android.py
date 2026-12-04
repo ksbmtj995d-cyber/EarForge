@@ -187,8 +187,19 @@ try:
     receipt['originStopped']=True;save();launcher()
     receipt['cold']=await_app('cold',65)
     check(receipt['cold'].get('originReachable') is False,'La requête de contrôle vers le serveur a encore abouti.')
-    files = [file for file in root.rglob('*') if file.is_file() and not file.is_relative_to(root/'.git') and file != root/'INTEGRITE.json']
-    expected = {base+file.relative_to(root).as_posix(): (file.stat().st_size, hashlib.sha256(file.read_bytes()).hexdigest()) for file in files}
+    inventory=json.loads((root/'INTEGRITE.json').read_bytes())['files']
+    files={r['path']:r for r in inventory}
+    check(len(files)==len(inventory)==50 and 'sw.js' in files,'Inventaire public incomplet.')
+    for name,item in files.items():
+        content=(root/name).read_bytes()
+        check(len(content)==item['bytes'] and hashlib.sha256(content).hexdigest()==item['sha256'],'Projection publique modifiée : '+name)
+    receipt['verifiedManifestFiles']=len(files)
+    worker=(root/'sw.js').read_text()
+    assets=json.loads(re.search(r'^const ASSETS=(.+);$',worker,re.MULTILINE)[1])
+    expected_paths=sorted(set(files)-{'sw.js'})
+    check(sorted(assets)==sorted('./'+name for name in expected_paths),'Inventaire du précache incorrect.')
+    receipt['precachePaths']=expected_paths
+    expected={base+name:(files[name]['bytes'],files[name]['sha256']) for name in expected_paths}
     cached = receipt['cold']['cachedFiles']
     actual = {row['url']: (row['bytes'],row['sha256']) for row in cached}
     check(bool(actual) and len(actual)==len(cached) and actual==expected,'Le cache hors connexion diffère du candidat octet par octet.')
