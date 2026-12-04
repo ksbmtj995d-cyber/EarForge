@@ -83,7 +83,7 @@ async function run(){
   const installability=await tabCdp.send('Page.getInstallabilityErrors');assert.deepEqual(installability.installabilityErrors,[]);
   state.installability={manifestUrl:manifest.url,issues:installability.installabilityErrors};
   if(fullChrome){
-    const control=await ctx.browser().newBrowserCDPSession();await control.send('PWA.install',{manifestId:url,installUrlOrBundleUrl:url});
+    const control=await ctx.browser().newBrowserCDPSession();await tabCdp.send('PWA.install',{manifestId:url});
     state.osInstallation=await control.send('PWA.getOsAppState',{manifestId:url});await control.detach();
   }
   assert(!received.some(x=>x.name===bankPath));await snapshot('shell');
