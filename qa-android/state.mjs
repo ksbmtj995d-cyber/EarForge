@@ -1,0 +1,54 @@
+// Read the visible Android Chrome target. Installation and launch use native Android input.
+const targetURL = process.argv[2];
+const stage = process.argv[3];
+const tabs = await (await fetch('http://127.0.0.1:19222/json/list')).json();
+const candidates = tabs.filter(tab => tab.type === 'page' && tab.url.startsWith(targetURL));
+const expression = `(async () => {
+  if (document.visibilityState !== 'visible') return null;
+  const registration = await navigator.serviceWorker.getRegistration();
+  const status = {
+    url: location.href,
+    version: window.EarForgeRelease?.version,
+    heading: document.querySelector('main h1')?.innerText,
+    ready: !!document.querySelector('#start')?.getClientRects().length,
+    visible: document.visibilityState,
+    secure: isSecureContext,
+    online: navigator.onLine,
+    standalone: matchMedia('(display-mode: standalone)').matches,
+    controller: navigator.serviceWorker.controller?.scriptURL,
+    registration: registration?.active?.state,
+    cacheNames: await caches.keys()
+  };
+  if (${JSON.stringify(stage)} === 'cold') {
+    try {
+      await fetch('/outside-worker-probe-' + crypto.randomUUID(), {cache: 'no-store', signal: AbortSignal.timeout(4500)});
+      status.originReachable = true;
+    } catch { status.originReachable = false; }
+  }
+  return status;
+})()`;
+async function invoke(ws, id, method, params) {
+  return new Promise((resolve, reject) => {
+    const clock = setTimeout(() => reject(Error('Android Chrome timeout')), 6500);
+    ws.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (message.id !== id) return;
+      clearTimeout(clock);
+      if (message.error || message.result?.exceptionDetails) reject(Error(JSON.stringify(message)));
+      else resolve(message.result);
+    };
+    ws.send(JSON.stringify({id, method, params}));
+  });
+}
+for (const tab of candidates) {
+  const ws = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+  try {
+    const answer = await invoke(ws, 1, 'Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+    if (answer.result.value) {
+      if (stage === 'refresh') await invoke(ws, 2, 'Page.reload', {});
+      console.log(JSON.stringify(answer.result.value));
+      break;
+    }
+  } finally { ws.close(); }
+}
