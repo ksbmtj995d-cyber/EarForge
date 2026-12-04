@@ -22,7 +22,7 @@ export function slotParameters(slot,template={}){
 }
 export function formValuesForGraph(graph){
   const entry=graph.entry.exercise,goals=graph.goals;
-  return {'entry-route':graph.entry.entry_route??'declared',mode:entry.mode_id,key:String(entry.tonic_pc),hand:entry.hand,octaves:String(entry.octaves),bpm:String(entry.bpm),subdivision:entry.subdivision,
+  return {mode:entry.mode_id,key:String(entry.tonic_pc),hand:entry.hand,octaves:String(entry.octaves),bpm:String(entry.bpm),subdivision:entry.subdivision,
     'goal-octaves':String(goals.primary_octaves),'goal-bpm':String(goals.maximum_attack_rate_per_hand/FACTOR[goals.target_subdivision]),'goal-subdivision':goals.target_subdivision};
 }
 

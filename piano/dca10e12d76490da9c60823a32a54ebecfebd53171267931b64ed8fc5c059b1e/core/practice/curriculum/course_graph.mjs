@@ -1,5 +1,4 @@
 import {capability as cap,reviewedScaleExtents} from '../portable/piano_runtime.mjs';
-import {foundationNodes} from './foundation_path.mjs';
 
 export const COURSE_VERSION='piano.p7.curriculum.v1';
 export const REVIEW_HORIZONS=Object.freeze([7,10,30,120]);
@@ -33,7 +32,7 @@ export function normalizeDeclaration(declaration=null){
   if(!reviewedScaleExtents(spec).includes(spec.octaves))throw Error('DECLARED_EXTENT_NOT_AVAILABLE_FOR_MODE_KEY_AND_HAND');
   if(spec.beat_unit!=='quarter'||spec.pulse_quarters!==1)throw Error('P6_SCALE_GENERATOR_REQUIRES_QUARTER_PULSE_USE_RHYTHM_BRANCH_FOR_OTHER_METERS');
   if(!['quarter','eighth_straight','sixteenth','eighth_triplet'].includes(spec.subdivision))throw Error('UNSUPPORTED_SCALE_SUBDIVISION');
-  return {schema:'PIANO_P6_DECLARATION_V1',source:supplied?'LEARNER_DECLARATION':'REVERSIBLE_FALLBACK_PROBE',experience:route==='foundations'?'FOUNDATIONS_REQUESTED':'ALREADY_PLAYS_PIANO',exercise:spec,declared_at_utc_ms:declaration?.declared_at_utc_ms??null,performance_credit:false,retention_credit:false,available_seconds:declaration?.available_seconds??null,frequency:declaration?.frequency??null,...(route===undefined?{}:{entry_route:route})};
+  return {schema:'PIANO_P6_DECLARATION_V1',source:supplied?'LEARNER_DECLARATION':'REVERSIBLE_FALLBACK_PROBE',experience:'ALREADY_PLAYS_PIANO',exercise:spec,declared_at_utc_ms:declaration?.declared_at_utc_ms??null,performance_credit:false,retention_credit:false,available_seconds:declaration?.available_seconds??null,frequency:declaration?.frequency??null,...(route===undefined?{}:{entry_route:'declared'})};
 }
 
 function validGoals(raw,entry){
@@ -60,8 +59,6 @@ function chooseLegacy(targets,predicate,preferredKey){
 
 export function buildCourseGraph({declaration=null,goals:rawGoals={},legacyTargets=[],legacyEntries=[]}={}){
   const entry=normalizeDeclaration(declaration),s=entry.exercise,goals=validGoals(rawGoals,s),nodes=[],edges=[];
-  const foundations=entry.entry_route==='foundations'?foundationNodes():[];
-  nodes.push(...foundations);for(const n of foundations)for(const r of n.requires)edges.push({from:r.node_id,to:n.node_id,gate:r.kind});
   function add(role,spec,requires,meta={}){
     const node_id=idFor(role,spec,meta.key||'');
     const n={node_id,role,phase:role==='POSITION'?'POSITION':role==='DEVELOPMENT'?'DEVELOP':role==='LEGACY'?'APPLY':'LOCAL',spec:copy(spec),requires:requires||[],strand:'technique',work_successes:role==='DEVELOPMENT'?2:1,
@@ -70,7 +67,7 @@ export function buildCourseGraph({declaration=null,goals:rawGoals={},legacyTarge
     if(nodes.some(x=>x.node_id===node_id))return nodes.find(x=>x.node_id===node_id);
     nodes.push(n);for(const r of n.requires)edges.push({from:r.node_id,to:node_id,gate:r.kind});return n;
   }
-  const probe=add('POSITION',{...s,intent:'positioning',sustain_seconds:0},foundations.length?[edge(foundations.at(-1).node_id)]:[],{key:'declared-entry',label_fr:entry.source==='LEARNER_DECLARATION'?'Vérifier le réglage déclaré':'Sonde de recours : la mineur naturel, main droite, une octave, noire à 60',purpose_fr:'Situer le travail à partir du pianiste déjà pratiquant ; le recours ne présume pas un niveau débutant.',review_horizon:7});
+  const probe=add('POSITION',{...s,intent:'positioning',sustain_seconds:0},[],{key:'declared-entry',label_fr:entry.source==='LEARNER_DECLARATION'?'Vérifier le réglage déclaré':'Sonde de recours : la mineur naturel, main droite, une octave, noire à 60',purpose_fr:'Situer le travail à partir du pianiste déjà pratiquant ; le recours ne présume pas un niveau débutant.',review_horizon:7});
   const first=add('CAPACITY',s,[edge(probe.node_id,'POSITION')],{key:'first-local',label_fr:'Contrôle local du réglage d’entrée',purpose_fr:'Vérifier le parcours, le retournement et une continuité d’au moins trente secondes.',review_horizon:7});
   let checkpoints=[first],development=[];
 
@@ -185,12 +182,12 @@ export function buildCourseGraph({declaration=null,goals:rawGoals={},legacyTarge
     const stack=[t.admission?.all||[],Object.values(t.admission?.by_phase||{})];while(stack.length){const r=stack.pop();if(Array.isArray(r)){stack.push(...r);continue;}if(!r||typeof r!=='object')continue;if(r.items)stack.push(r.items);const dependency=r.task_id||r.target_id;if(dependency&&dependency!==id)external(dependency,id);}
   }
   for(const p of portfolio)if(p.legacy_target_id)external(p.legacy_target_id,p.node_id);
-  const graph={schema:'PIANO_P6_COURSE_GRAPH_V1',version:COURSE_VERSION,entry,goals,nodes,edges,external_nodes,external_edges,phases:foundations.length?[{id:'FOUNDATION',label_fr:'Premières fondations du clavier',exit:'Deux essais complets déclarés réussis pour chaque motif propre ; préalable local, sans crédit de rétention.'},...PHASES]:PHASES,entry_node_id:probe.node_id,local_entry_node_id:first.node_id,speed_goal_node_id:speedGoal.node_id,extent_goal_node_id:ext.node_id,portfolio_node_ids:portfolio.map(n=>n.node_id),bounded_mastery_node_ids:required,
+  const graph={schema:'PIANO_P6_COURSE_GRAPH_V1',version:COURSE_VERSION,entry,goals,nodes,edges,external_nodes,external_edges,phases:PHASES,entry_node_id:probe.node_id,local_entry_node_id:first.node_id,speed_goal_node_id:speedGoal.node_id,extent_goal_node_id:ext.node_id,portfolio_node_ids:portfolio.map(n=>n.node_id),bounded_mastery_node_ids:required,
     mastery_definition:'All named terminal contracts currently retained, all required musical response/transfer contracts observed; only this finite portfolio, at its stated rate, hand, extent, context and assistance. Not general pianistic mastery.',
     horizon_definitions:REVIEW_HORIZONS.map(h=>({appointment:h,kind:'CONDITIONAL_REVIEW_NOT_DEADLINE',node_ids:nodes.filter(n=>n.review_horizon<=h&&n.role!=='DEVELOPMENT').map(n=>n.node_id),promotes_learning:false})),
     primary_joint_goal:{node_id:speedGoal.node_id,octaves:speedGoal.spec.octaves,attack_rate_per_hand:rate(speedGoal.spec),subdivision:speedGoal.spec.subdivision,bpm:speedGoal.spec.bpm,requires_four_octaves:false},
     policy_choices:{approach_fraction_by_reported_difficulty:{difficult:.05,unreported:.15,comfortable:.25},minimum_probe_increment_per_hand:4,maximum_probe_increment_per_hand:48,direct_positioning_allowed:true,development_successes_required:2,initial_positioning_successes_required:1,maximum_new_development_nodes_per_appointment:2,development_cap_source:'PERSISTED_ACCEPTED_OBSERVATIONS_AND_EXACT_DEFINITIONS',repair_counter_scope:'SINCE_LAST_SUCCESSFUL_WHOLE_LOCAL_CONTRACT',local_freshness_days:14,source:'VISIBLE_CONFIGURABLE_AUTHORING_HEURISTICS_NOT_HUMAN_LEARNING_LAW'},
-    learner_performance_inferred:false,...(foundations.length?{foundation_node_ids:foundations.map(n=>n.node_id),initial_node_id:foundations[0].node_id}: {})};
+    learner_performance_inferred:false};
   validateGraph(graph);return graph;
 }
 

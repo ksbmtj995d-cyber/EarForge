@@ -12,14 +12,14 @@ export const LIMITS=Object.freeze({archive_bytes:32*1024*1024,definitions:2000,d
 export function validDefinition(d){
   if(!d||!['ADAPTIVE_SCALE','TARGET','ENTRY','FOUNDATION'].includes(d.kind)||typeof d.template_id!=='string'||!/^[a-f0-9]{64}$/.test(d.binding_sha256)||!d.parameters||typeof d.parameters!=='object')fail('INVALID_TEMPLATE_DEFINITION');
   const keys=Object.keys(d).sort().join(',');if(keys!=='binding_sha256,kind,parameters,template_id'&&keys!=='binding_sha256,delivery,kind,parameters,template_id')fail('INVALID_DEFINITION_FIELDS');
-  if(d.delivery&&(Object.keys(d.delivery).sort().join(',')!=='node_id,schema,transport'||!['piano.p6.delivery.v1','piano.p7.delivery.v1','piano.p8.delivery.v1'].includes(d.delivery.schema)||d.delivery.transport!=='SEQUENTIAL'||typeof d.delivery.node_id!=='string'||!d.delivery.node_id||d.delivery.node_id.length>2048))fail('INVALID_DELIVERY_DEFINITION');
+  if(d.delivery&&(Object.keys(d.delivery).sort().join(',')!=='node_id,schema,transport'||!['piano.p6.delivery.v1','piano.p7.delivery.v1','piano.p8.delivery.v1','piano.p8.delivery.v2'].includes(d.delivery.schema)||d.delivery.transport!=='SEQUENTIAL'||typeof d.delivery.node_id!=='string'||!d.delivery.node_id||d.delivery.node_id.length>2048))fail('INVALID_DELIVERY_DEFINITION');
   if(encoder.encode(stable(d)).byteLength>LIMITS.definition_bytes)fail('DEFINITION_BYTES_LIMIT');return d;
 }
 export function parametersOf(b){return b.kind==='FOUNDATION'?{foundation_id:b.foundation_id,phase:b.phase}:b.kind==='ADAPTIVE_SCALE'?{generation_spec:copy(b.generation_spec),phase:b.phase,preparation:preparationOf(b),repair_epoch:b.repair_epoch??0}:
   Object.fromEntries(['kind','task_id','parent_target_id','phase','oral_variant','repair_epoch','preparation_epoch','preparation_guidance','clocks'].filter(k=>b[k]!==undefined).map(k=>[k,copy(b[k])]));}
 
 export function createCourseBindings({loader,scheduler,generateScale,Events,digest}){
-  const dynamic=createAdaptiveBindings({scheduler,generateScale,Events,oral,dosePolicy:'P7'}),dynamicP8=createAdaptiveBindings({scheduler,generateScale,Events,oral,dosePolicy:'P8'}),owners=new Map(),definitions=new Map(),blocks=new Map();
+  const dynamic=createAdaptiveBindings({scheduler,generateScale,Events,oral,dosePolicy:'P7'}),dynamicP8=createAdaptiveBindings({scheduler,generateScale,Events,oral,dosePolicy:'P8'}),compact=createAdaptiveBindings({scheduler,generateScale,Events,oral,dosePolicy:'BRIEF'}),owners=new Map(),definitions=new Map(),blocks=new Map();
   const bindings={
     resolveTemplate(id){return owners.get(id)?.resolveTemplate(id)??fail('TEMPLATE_NOT_LOADED',id);},
     resolveInstruction(id,c){const o=owners.get(c?.template?.template_id);if(!o)fail('TEMPLATE_NOT_LOADED');return o.resolveInstruction(id,c);},
@@ -28,6 +28,7 @@ export function createCourseBindings({loader,scheduler,generateScale,Events,dige
   };
   async function materialize(kind,parameters,delivery=null){
     let owner,t,block;
+    if(delivery?.schema==='piano.p8.delivery.v2'&&kind!=='ADAPTIVE_SCALE')fail('COMPACT_DELIVERY_REQUIRES_SCALE');
     if(kind==='FOUNDATION'){
       if(Object.keys(parameters).sort().join(',')!=='foundation_id,phase'||parameters.phase!=='POSITIONING')fail('INVALID_FOUNDATION_PARAMETERS');
       owner=createFoundationBindings(parameters.foundation_id,{Events,oral});t=owner.template;block=owner.block;
@@ -39,7 +40,7 @@ export function createCourseBindings({loader,scheduler,generateScale,Events,dige
       if(!['FULL_NOTES','PARAMETERS_ONLY','COLD_QUESTION'].includes(p.oral_variant))fail('UNKNOWN_ORAL_VARIANT');
       block=scheduler.candidateFromSpec(parameters.generation_spec,{phase:parameters.phase,repair_epoch:parameters.repair_epoch??0,
         familiar_recipe_ids:p.oral_variant==='PARAMETERS_ONLY'?[first.recipe_id]:[],guided_repetitions:p.guided_repetitions,neighbour_preparation:p.neighbour_preparation});
-      if(!equal(preparationOf(block),p))fail('INVALID_PHASE_PREPARATION');owner=delivery?.schema==='piano.p8.delivery.v1'?dynamicP8:dynamic;t=owner.compile(block);
+      if(!equal(preparationOf(block),p))fail('INVALID_PHASE_PREPARATION');owner=delivery?.schema==='piano.p8.delivery.v2'?compact:delivery?.schema==='piano.p8.delivery.v1'?dynamicP8:dynamic;t=owner.compile(block);
     }else{
       if(parameters.kind!==kind)fail('DEFINITION_KIND_MISMATCH');const selection={status:'BLOCK',block:parameters};
       const planned=kind==='TARGET'?scheduler.targetFor(parameters.task_id):null;
@@ -77,7 +78,7 @@ export function createCourseBindings({loader,scheduler,generateScale,Events,dige
         exportTemplate:id=>{const b=base.exportTemplate(id);return {...b,template:copy(t),guidance:[...b.guidance,copy(guide)]};}};
     }
     if(delivery){
-      if(!['piano.p7.delivery.v1','piano.p8.delivery.v1'].includes(delivery.schema))fail('P6_DEFINITION_REQUIRES_HISTORICAL_BINDINGS');
+      if(!['piano.p7.delivery.v1','piano.p8.delivery.v1','piano.p8.delivery.v2'].includes(delivery.schema))fail('P6_DEFINITION_REQUIRES_HISTORICAL_BINDINGS');
 
       const baseBinding=owner.exportTemplate(t.template_id),old=t.template_id;
       const id='P7T:'+await digest(encoder.encode(stable({kind,parameters,delivery}))),rewrite=value=>{
@@ -85,7 +86,7 @@ export function createCourseBindings({loader,scheduler,generateScale,Events,dige
         if(Array.isArray(value))return value.map(rewrite);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[rewrite(k),rewrite(v)]));return value;
       };
       const bound=rewrite(baseBinding);t=bound.template;
-      t.p7_origin={schema:delivery.schema==='piano.p8.delivery.v1'?'piano.p8.template-origin.v1':'piano.p7.template-origin.v1',node_id:delivery.node_id,transport:delivery.transport,
+      t.p7_origin={schema:delivery.schema.replace('.delivery.','.template-origin.'),node_id:delivery.node_id,transport:delivery.transport,
         exposure_descriptor:exposureDescriptor(block,{kind:'MOTOR_ATTEMPT'}),source_template_id:old};
       t.curriculum_node_id=delivery.node_id;if(t.scheduling_context)t.scheduling_context.curriculum_node_id=delivery.node_id;
       validateTemplate(t);const guides=new Map(bound.guidance.map(g=>[g.guidance_id,g]));

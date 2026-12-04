@@ -49,7 +49,7 @@ const ERRORS={
 
 export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>null,rate=()=>1}){
   let disposed=false,program=null,store=null,manifest=null,policyManifest=null,loader=null,loaded=false;
-  let selected=null,visitId=null,running=false,paused=false,opening=null,operation=null,reading=null,resultContext=null,lastProgress='',showTask=false;
+  let selected=null,visitId=null,running=false,paused=false,opening=null,operation=null,reading=null,resultContext=null,showTask=false;
   const listeners=[],readBytes=createLocalReader(),root=document.createElement('div');
   root.className='screen piano-screen';container.replaceChildren(root);
   const $=id=>root.querySelector('#piano-'+id);
@@ -59,13 +59,11 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   const alive=owner=>{if(disposed||owner?.cancelled)throw Error('ACTION_CANCELLED');};
   const host=createEarForgeHost({audio,speaker,voice,rate,instructionMode:()=>$('instruction-mode').value,presentInstruction,cancelInstruction,onPhase:({label})=>setText('position',label)});
   root.innerHTML=`<div class="topline"><button id="piano-back" class="back" type="button">Retour à Plus</button></div>
-    <header class="page-intro"><h1 id="piano-title" tabindex="-1">Piano technique</h1><p class="lead">Du repérage du clavier aux gammes, avancez à partir de vos essais et de vos réponses.</p></header>
+    <header class="page-intro"><h1 id="piano-title" tabindex="-1">Piano technique</h1><p class="lead">Commencez par une gamme et ajustez la suite selon vos résultats.</p></header>
     <p id="piano-status">Préparation du parcours Piano…</p><p id="piano-error" role="alert" tabindex="-1" hidden></p><p id="piano-progress" hidden></p>
     <section id="piano-setup" class="card" aria-labelledby="piano-entry-title"><h2 id="piano-entry-title" tabindex="-1">Préparer mon parcours</h2>
       <button id="piano-resume" type="button" disabled>Reprendre mon parcours</button>
-      <form id="piano-entry-form"><h3>Mon point de départ</h3><div class="field"><label for="piano-entry-route">Entrée dans le parcours</label><select id="piano-entry-route"><option value="foundations">Depuis les premières fondations du clavier</option><option value="declared">Je pratique déjà : vérifier mon réglage</option></select></div>
-        <p id="piano-route-detail">Sept étapes : repérer une note, l’émettre et la relâcher, jouer cinq doigts de chaque main, alterner, coordonner, puis préparer le passage du pouce. Les gammes viennent ensuite.</p>
-        <h3 id="piano-scale-settings-title">Réglage des gammes après les fondations</h3><div class="form-grid">
+      <form id="piano-entry-form"><h3>Ma première gamme</h3><div class="form-grid">
         <div class="field"><label for="piano-mode">Gamme</label><select id="piano-mode">${options(MODES,'major')}</select></div>
         <div class="field"><label for="piano-key">Tonique</label><select id="piano-key">${options(TONICS.map((t,i)=>[i,t]),0)}</select></div>
         <div class="field"><label for="piano-hand">Mains</label><select id="piano-hand">${options(HANDS,'RH')}</select></div>
@@ -135,8 +133,8 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   }
   const budget=()=>{const text=$('minutes').value;if(text==='')return null;const n=Number(text);if(!Number.isFinite(n)||n<1)throw Error('INVALID_SESSION_MINUTES');return n*60;};
   const remaining=()=>program?.remainingBudget?.()??budget();
-  const declaration=()=>{const tonic=Number($('key').value),octaves=Number($('octaves').value),entry_route=$('entry-route').value,base=entry_route==='foundations'?60:48;return {entry_route,exercise:{mode_id:$('mode').value,tonic_pc:tonic,hand:$('hand').value,octaves,bpm:Number($('bpm').value),subdivision:$('subdivision').value,start_midi:{RH:Math.min(base+tonic,108-12*octaves),LH:base-12+tonic},beat_unit:'quarter',pulse_quarters:1,variant:'full',direction:'up_down',articulation:'legato',seed:'piano-declared-entry'},declared_at_utc_ms:Date.now(),available_seconds:budget()};};
-  function routeDetails(){const foundation=$('entry-route').value==='foundations';setText('scale-settings-title',foundation?'Réglage des gammes après les fondations':'Réglage de mon premier positionnement');setText('route-detail',foundation?'Sept étapes : repérer une note, l’émettre et la relâcher, jouer cinq doigts de chaque main, alterner, coordonner, puis préparer le passage du pouce. Les gammes viennent ensuite.':'Le parcours commence par une gamme complète à votre réglage déclaré. Ce choix conserve vos résultats et ne leur ajoute aucune réussite.');}
+  const declaration=()=>{const tonic=Number($('key').value),octaves=Number($('octaves').value),base=60;return {entry_route:'declared',exercise:{mode_id:$('mode').value,tonic_pc:tonic,hand:$('hand').value,octaves,bpm:Number($('bpm').value),subdivision:$('subdivision').value,start_midi:{RH:Math.min(base+tonic,108-12*octaves),LH:base-12+tonic},beat_unit:'quarter',pulse_quarters:1,variant:'full',direction:'up_down',articulation:'legato',seed:'piano-declared-entry'},declared_at_utc_ms:Date.now(),available_seconds:budget()};};
+
   const selectedGoals=()=>({primary_octaves:Number($('goal-octaves').value),maximum_octaves:Number($('goal-octaves').value),maximum_attack_rate_per_hand:Number($('goal-bpm').value)*FACTORS[$('goal-subdivision').value],target_subdivision:$('goal-subdivision').value});
   function updateExtents(announceAdjustment=false){
     const allowed=reviewedScaleExtents({mode_id:$('mode').value,tonic_pc:Number($('key').value),hand:$('hand').value}),changes=[];
@@ -156,7 +154,6 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
     if(disposed||opening?.signal.aborted)return;
     const labels={POLICY_SOURCE_VERIFICATION:'Préparation du parcours',RESOURCE_LOADING:'Chargement des exercices',CONSISTENT_SNAPSHOT:'Lecture du parcours',DEFINITIONS:'Reprise des exercices',JOURNAL_REPLAY:'Reprise des résultats',CHECKPOINT:'Reprise du parcours',READY:'Parcours ouvert'};
     const title=labels[p.stage]??'Ouverture du parcours';$('progress').hidden=false;setText('progress',title+(Number.isFinite(p.total)?` : ${p.completed} sur ${p.total}`:''));
-    if(lastProgress!==p.stage){tell(title);lastProgress=p.stage;}
   }
   function buttons(){
     if(disposed)return;
@@ -206,7 +203,7 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   }
   async function open(owner,profile=null,{record=false}={}){
     if(program?.openVisits().length&&record)throw Error('FINISH_OR_RECOVER_ACTIVE_WORK_BEFORE_SCHEDULING');
-    const controller=new AbortController();opening=controller;$('cancel-open').hidden=false;lastProgress='';
+    const controller=new AbortController();opening=controller;$('cancel-open').hidden=false;
     try{
       await ready;alive(owner);if(controller.signal.aborted)throw Error('OPEN_ABORTED');
       store??=new IndexedP7Store({name:'earforge.piano.1'});const goals=profile?selectedGoals():null;
@@ -218,9 +215,9 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
         const change=await next.recordGoals(goals);alive(owner);if(change.reopen_program_required)next=await make();
       }
       await next.player.recoverAfterProcessLoss();alive(owner);program=next;selected=null;visitId=null;showTask=false;
-      const fields=formValuesForGraph(program.curriculum.graph);for(const id of ['mode','key','hand'])$(id).value=fields[id];updateExtents();for(const [id,value]of Object.entries(fields))$(id).value=value;showRates();routeDetails();
+      const fields=formValuesForGraph(program.curriculum.graph);for(const id of ['mode','key','hand'])$(id).value=fields[id];updateExtents();for(const [id,value]of Object.entries(fields))$(id).value=value;showRates();
       if(!profile){const previous=program.sessionIntent();if(previous)$('minutes').value=previous.budget_seconds===null?'':previous.budget_seconds/60;}
-      $('setup').hidden=true;$('workspace').hidden=false;goalsView();report();tell('Parcours ouvert.');focus('preparation-title');return true;
+      $('setup').hidden=true;$('workspace').hidden=false;goalsView();report();setText('status','Parcours ouvert.');return true;
     }finally{if(opening===controller)opening=null;if(!disposed){$('cancel-open').hidden=true;$('progress').hidden=true;}}
   }
   async function session(owner){
@@ -242,12 +239,12 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
         setText('task-duration',(Number.isFinite(seconds)?`Durée du passage complet hors consignes et bilan : ${Math.ceil(seconds)} secondes. `:'')+'Les essais terminés restent conservés et ne sont pas rejoués.');
         await start(owner,true,{unlocked:true});
       }else{
-        const choice=await program.selectNext({available_seconds:remaining()});alive(owner);present(choice);
+        const choice=await program.selectNext({available_seconds:remaining()});alive(owner);present(choice,{launching:true});
         if(selected)await start(owner,false,{unlocked:true});
       }
     }finally{if(!disposed&&!opening)$('cancel-open').hidden=true;}
   }
-  function present(choice){
+  function present(choice,{launching=false}={}){
     if(disposed)return;selected=['READY','BLOCK'].includes(choice?.status)?choice:null;showTask=true;
     $('waiting-conditions').replaceChildren();$('waiting-conditions').hidden=true;$('task').hidden=false;
     if(!selected){
@@ -256,9 +253,9 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
     }
     const {block,template}=selected,node=program.curriculum.graph.nodes.find(n=>n.node_id===choice.node_id||n.node_id===block.curriculum_node_id||n.node_id===template.delivery?.node_id);
     setText('task-title',learnerName(node??block.source_object??{spec:block.generation_spec}));setText('objective',template.foundation?.criterion??(template.generation_spec?exerciseName(template.generation_spec):''));
-    setText('task-detail','La consigne sera présentée après le départ. Le décompte précède chaque passage musical.');
+    setText('task-detail','');
     const seconds=block.clocks?.non_speech_seconds??template.materialized_clocks?.transport_and_authored_wait_seconds;
-    setText('task-duration',Number.isFinite(seconds)?`Durée prévue hors consignes et bilan : ${Math.ceil(seconds)} secondes.`:'La durée comprend le jeu, les pauses, les consignes et votre bilan.');tell('Passage préparé.');focus('task-title');
+    setText('task-duration',Number.isFinite(seconds)?`Durée prévue hors consignes et bilan : ${Math.ceil(seconds)} secondes.`:'La durée comprend le jeu, les pauses, les consignes et votre bilan.');if(!launching)focus('task-title');
   }
   function cancelInstruction(reason='USER_INTERRUPTION'){
     const current=reading;if(!current)return;reading=null;current.closed=true;if(!disposed){$('reading').hidden=true;$('reading-text').replaceChildren();$('reading-done').disabled=true;}current.resolve({confirmed:false,reason});
@@ -281,14 +278,15 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   function collectResults({visit_id,template,player,journal}){
     if(journal.state.learner_feedback[visit_id])return Promise.resolve({already_recorded:true});if(disposed||paused)return Promise.resolve({defer:true});
     for(const id of ['assessment','parameters','effort','readiness','attempted','failure-location'])$(id).value='';$('trial-fields').replaceChildren();$('rubric-fields').replaceChildren();
-    const rows=[],rubrics=[],required=template.slots.filter(s=>['CONTROL','HOLD','ORAL'].includes(s.kind)),slots=required.length?required:template.slots.filter(s=>s.kind==='WARMUP');let completed=0;
+    const rows=[],rubrics=[],required=template.slots.filter(s=>['CONTROL','HOLD','ORAL'].includes(s.kind)),slots=required.length?required:template.slots.filter(s=>s.kind==='WARMUP');let completed=0,lastParameters=null;
     for(const [index,slot]of slots.entries()){
       const trial=journal.state.visits[visit_id].trials.find(id=>{const t=journal.state.trials[id];return t.slot.slot_id===slot.slot_id&&t.status==='COMPLETE'&&t.covered_seconds+1e-7>=slot.transport_seconds&&!t.assistance_during_trial;});if(!trial)continue;completed++;
       const caption=slot.kind==='HOLD'?'Maintien continu':slot.kind==='ORAL'?'Réponse orale '+(index+1):'Essai '+(index+1),parameters=slotParameters(slot,template);
-      if(journal.state.reports[trial]){const p=document.createElement('p');p.textContent=caption+' : résultat déjà conservé. '+parameters;$('trial-fields').append(p);continue;}
-      const field=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select'),detail=document.createElement('p');field.className='field';
-      select.id='piano-outcome-'+index;label.setAttribute('for',select.id);label.textContent=caption+(index===0?' — premier essai':'');select.innerHTML=options([['','Choisir le résultat'],['SUCCESS','Réussi entièrement'],['PARTIAL','Partiel'],['FAILURE','Non réussi']],'');detail.textContent=parameters;
-      field.append(label,select,detail);$('trial-fields').append(field);rows.push({trial,select});
+      if(parameters!==lastParameters){const detail=document.createElement('p');detail.textContent=parameters;$('trial-fields').append(detail);lastParameters=parameters;}
+      if(journal.state.reports[trial]){const p=document.createElement('p');p.textContent=caption+' : résultat déjà conservé.';$('trial-fields').append(p);continue;}
+      const field=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select');field.className='field';
+      select.id='piano-outcome-'+index;label.setAttribute('for',select.id);label.textContent=caption;select.innerHTML=options([['','Choisir le résultat'],['SUCCESS','Réussi entièrement'],['PARTIAL','Partiel'],['FAILURE','Non réussi']],'');
+      field.append(label,select);$('trial-fields').append(field);rows.push({trial,select});
     }
     setText('results-scope',completed?'Les réglages ci-dessous sont ceux du passage présenté. Ils ne mesurent pas automatiquement votre jeu.':'Aucun essai complet à évaluer. Précisez ce qui a empêché la réalisation.');
     const rubricNames={notes_registre_doigte_exacts:'Notes, registre et doigtés',pulsation_et_durees:'Pulsation et durées',aucun_arret_ni_reprise:'Continuité sans arrêt ni reprise',geste_sans_crispation_ajoutee:'Geste sans crispation ajoutée'};
@@ -346,7 +344,7 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   const save=(name,value)=>download(name,JSON.stringify(value)+'\n');
   const ready=(async()=>{
     const config=parse(await readBytes('module.json'));alive();manifest=await pinned(config.program_manifest);alive();policyManifest=await pinned(config.policy_manifest);alive();const resources=await pinned(config.resource_manifest);alive();
-    loader=createResourceLoader({manifest:resources,readBytes:p=>readBytes('bank/'+p),digest:shaBytes,maxResourceBytes:16*1024*1024,maxCachedBytes:4*1024*1024});loaded=true;buttons();tell('Reprenez votre parcours ou choisissez votre point de départ.');
+    loader=createResourceLoader({manifest:resources,readBytes:p=>readBytes('bank/'+p),digest:shaBytes,maxResourceBytes:16*1024*1024,maxCachedBytes:4*1024*1024});loaded=true;buttons();tell('Piano prêt.');
   })();ready.catch(problem);
   bind('back','click',()=>{dispose();onBack();},{exclusive:false});
   bind('entry-form','submit',(_,owner)=>launch(owner,{openProfile:declaration(),record:true}));bind('resume','click',(_,owner)=>launch(owner,{openProfile:null}));
@@ -355,7 +353,6 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   bind('cancel-setup','click',()=>{$('setup').hidden=true;$('workspace').hidden=false;focus('preparation-title');});
   for(const id of ['bpm','subdivision','goal-bpm','goal-subdivision','goal-octaves'])bind(id,'change',showRates);
   for(const id of ['mode','key','hand'])bind(id,'change',()=>{updateExtents(true);showRates();});updateExtents();showRates();
-  bind('entry-route','change',routeDetails);routeDetails();
   bind('unlock','click',async(_,owner)=>{await host.unlock();alive(owner);tell('Le son est activé.');});
   bind('next','click',(_,owner)=>launch(owner));
   bind('start','click',(_,owner)=>start(owner));bind('resume-visit','click',(_,owner)=>start(owner,true));
@@ -375,12 +372,12 @@ export function mountPiano({container,audio,speaker,onBack,announce,voice=()=>nu
   bind('results-recovery','click',()=>resultRecovery(true),{exclusive:false});
   bind('help','click',async(_,owner)=>{paused=false;await host.unlock();alive(owner);running=true;buttons();try{await program.repeatInstruction(visitId,{full:true});alive(owner);tell('Consigne complète terminée. Cette aide sera prise en compte pour la suite.');}finally{running=false;if(!disposed){buttons();focus('preparation-title');}}});
   bind('close-visit','click',async(_,owner)=>{await program.player.closeVisit(visitId,'learner-closed-without-complete-result');alive(owner);selected=null;visitId=null;showTask=false;tell('Passage fermé. Aucun résultat manquant n’a été ajouté.');focus('preparation-title');});
-  bind('restart-stale','click',async(_,owner)=>{await program.restartStaleVisit(visitId);alive(owner);visitId=null;selected=null;await session(owner);const choice=await program.selectNext({available_seconds:remaining()});alive(owner);present(choice);});
+  bind('restart-stale','click',async(_,owner)=>{await program.restartStaleVisit(visitId);alive(owner);visitId=null;selected=null;await session(owner);const choice=await program.selectNext({available_seconds:remaining()});alive(owner);present(choice,{launching:true});});
   bind('close-session','click',async(_,owner)=>{if(program.openVisits().length)throw Error('FINISH_OR_RECOVER_ACTIVE_WORK_BEFORE_SCHEDULING');const id=program.journal.state.active_session_id;if(id)await program.player.closeSession(id,'learner-ended-session');alive(owner);await program.checkpoint?.();alive(owner);selected=null;showTask=false;tell('Séance terminée. Vos résultats prépareront la reprise.');focus('preparation-title');});
   bind('record-readiness','click',async(_,owner)=>{const value=$('session-readiness').value;if(!value)throw Error('CHOOSE_CURRENT_READINESS');await session(owner);await program.recordSessionIntent({budget_seconds:budget(),preferred_node_id:program.sessionIntent()?.preferred_node_id??null,learner_readiness:value});alive(owner);$('session-readiness').value='';selected=null;tell('Disponibilité enregistrée.');});
   bind('minutes','change',async(_,owner)=>{const seconds=budget();if(program?.journal.state.active_session_id){await program.recordSessionIntent({budget_seconds:seconds,preferred_node_id:program.sessionIntent()?.preferred_node_id??null});alive(owner);selected=null;}});
   bind('extend','click',async(_,owner)=>{await session(owner);const s=program.journal.state.sessions[program.journal.state.active_session_id],total=Math.max(0,(Date.now()-s.opened_at_utc_ms)/1000)+600;await program.recordSessionIntent({budget_seconds:total,preferred_node_id:program.sessionIntent()?.preferred_node_id??null});alive(owner);$('minutes').value=total/60;selected=null;tell('Dix minutes disponibles à partir de maintenant.');});
-  bind('direct-node','change',directUnits);bind('direct','click',async(_,owner)=>{await session(owner);const n=program.curriculum.graph.nodes.find(x=>x.node_id===$('direct-node').value),bpm=Number($('direct-bpm').value);if(!n||!Number.isFinite(bpm)||bpm<20||bpm>240)throw Error('EXPLICIT_BPM_20_TO_240_REQUIRED');const choice=await program.selectNext({available_seconds:remaining(),preferred_node_id:n.node_id,direct_positioning:true,requested_attack_rate_per_hand:bpm*FACTORS[n.spec.subdivision]});alive(owner);present(choice);});
+  bind('direct-node','change',directUnits);bind('direct','click',async(_,owner)=>{await session(owner);const n=program.curriculum.graph.nodes.find(x=>x.node_id===$('direct-node').value),bpm=Number($('direct-bpm').value);if(!n||!Number.isFinite(bpm)||bpm<20||bpm>240)throw Error('EXPLICIT_BPM_20_TO_240_REQUIRED');const choice=await program.selectNext({available_seconds:remaining(),preferred_node_id:n.node_id,direct_positioning:true,requested_attack_rate_per_hand:bpm*FACTORS[n.spec.subdivision]});alive(owner);present(choice,{launching:true});});
   bind('review','click',()=>{const view=program.project();$('course').replaceChildren();const list=document.createElement('ul');for(const n of view.nodes){const source=program.curriculum.graph.nodes.find(x=>x.node_id===n.node_id),li=document.createElement('li');li.textContent=learnerName(source)+' : '+(n.retained_coverage?.usable_for_entry?'retenu':n.work?.ready?source?.role==='FOUNDATION'?'fondation accomplie, sans crédit de rétention':'réussi en pratique ; rappel à vérifier':'à vérifier ou à travailler');list.append(li);}$('course').append(list);tell('Acquis actualisés.');});
   bind('export','click',async(_,owner)=>{const data=await program.export();alive(owner);save('piano-parcours.json',data);tell('Sauvegarde Piano préparée.');});
   bind('recovery','click',async(_,owner)=>{const data=await program.recoveryExport();alive(owner);save('piano-reprise-en-attente.json',data);tell('Sauvegarde de l’écriture en attente préparée.');});
