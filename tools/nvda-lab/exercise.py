@@ -306,8 +306,12 @@ def run():
                 cards=page.locator(".info-list>details");report["guideChapters"]=cards.count();assert cards.count()==16
                 selector=".info-list>details:nth-of-type(1)>summary"
                 chapter=page.locator(selector).inner_text()
-                activate(page,selector,chapter)
+                focus_name(page,selector,chapter)
                 assert cards.first.get_attribute("open") is not None
+                send(enter)
+                page.wait_for_function("()=>!document.querySelector('.info-list>details').open")
+                send(enter)
+                page.wait_for_function("()=>document.querySelector('.info-list>details').open")
                 sample=cards.first.locator("p").first.inner_text().strip().split(".")[0][:36]
                 read_lines("texte du premier chapitre",sample)
                 activate(page,"#back","Retour")
