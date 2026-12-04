@@ -26,6 +26,7 @@ identity={'productCommit':'370c7c3d39a1f2b83788d0269f6e8b62df30972a','version':m
 requests=[]
 mutex=threading.Lock()
 stopped=False
+watcher=None
 
 class Product(http.server.BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -82,16 +83,32 @@ for diagnostic_port in (8767,8768):
     threading.Thread(target=replay.serve_forever,daemon=True).start()
 class Control(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        global stopped
+        global stopped,watcher
         route=urllib.parse.urlsplit(self.path).path
         if route=='/open':
             with (results/'simctl-open.log').open('ab') as output:
                 subprocess.Popen(['xcrun','simctl','openurl',os.environ['SIM_ID'],'https://127.0.0.1:8765/EarForge/'],stdout=output,stderr=output)
             response='opened'
-        elif route=='/inspect':
-            for command in (['node','qa-ios/observe-storage.mjs'],['python3','qa-ios/storage-db.py']):
-                try:subprocess.run(command,timeout=55)
-                except subprocess.TimeoutExpired:pass
+        elif route=='/mode':
+            response=os.environ.get('QA_MODE','standard')
+        elif route=='/watch':
+            with (results/'watch.log').open('ab') as output:
+                watcher=subprocess.Popen(['node','qa-ios/observe-storage.mjs','background'],stdout=output,stderr=output,env={**os.environ,'QA_INSPECT_MS':'90000'})
+            response='watching'
+        elif route in ('/inspect','/inspect-cold'):
+            stage='before-stop' if route=='/inspect' else 'after-restart'
+            with (results/'observer.log').open('ab') as output:
+                disk=subprocess.Popen(['python3','qa-ios/storage-db.py',stage],stdout=output,stderr=output)
+                if stage=='before-stop' and watcher is not None:
+                    try:watcher.wait(timeout=55)
+                    except subprocess.TimeoutExpired:watcher.terminate()
+                    captured=results/'standalone-background.json'
+                    if captured.is_file():(results/'standalone-before-stop.json').write_bytes(captured.read_bytes())
+                else:
+                    try:subprocess.run(['node','qa-ios/observe-storage.mjs',stage],stdout=output,stderr=output,timeout=55)
+                    except subprocess.TimeoutExpired:pass
+                try:disk.wait(timeout=16)
+                except subprocess.TimeoutExpired:disk.terminate()
             response='observed'
         elif route=='/stop':
             if not stopped:

@@ -34,7 +34,9 @@ final class Install: XCTestCase {
         if !ok { throw NSError(domain: "EarForge iOS verification", code: 1, userInfo: [NSLocalizedDescriptionKey:reason]) }
     }
     func control(_ action: String) async throws -> String {
-        let (data, response) = try await URLSession.shared.data(from: URL(string:"http://127.0.0.1:8766/"+action)!)
+        var request=URLRequest(url:URL(string:"http://127.0.0.1:8766/"+action)!)
+        request.timeoutInterval=125
+        let (data,response)=try await URLSession.shared.data(for:request)
         try require((response as? HTTPURLResponse)?.statusCode==200,"Control server rejected "+action)
         return String(decoding:data,as:UTF8.self)
     }
@@ -101,6 +103,15 @@ final class Install: XCTestCase {
     }
 
     @MainActor func testSafariInstallationAndColdStart() async throws {
+        let mode=try await control("mode")
+        if mode=="restore" {
+            _ = try await control("watch")
+            try launchIcon()
+            let checked=try await control("inspect");try require(checked=="observed","Storage inspection incomplete")
+            web.terminate();let stopped=try await control("stop");try require(stopped=="stopped","Origin stayed open")
+            try launchIcon();_ = try await control("inspect-cold")
+            try openVersion(web,"restored-webclip-cold-offline");return
+        }
         if safari.state != .runningForeground { safari.activate() }
         let opened = try await control("open"); try require(opened=="opened","Opening Safari failed")
         try require(safari.wait(for:.runningForeground,timeout:75),"Safari did not open")
@@ -124,6 +135,7 @@ final class Install: XCTestCase {
         let addButton=named(safari,.button,"Add")
         attach("add-to-home-screen",safari)
         try require(addButton.waitForExistence(timeout:8),"Missing Add confirmation");addButton.tap()
+        if mode=="seed" { XCUIDevice.shared.press(.home);return }
         try launchIcon()
         try openVersion(web,"installed-online")
         // Some iOS versions give the installed web app storage separate from Safari.
