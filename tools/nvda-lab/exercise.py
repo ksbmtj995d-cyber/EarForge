@@ -79,6 +79,13 @@ def run():
     ctrl, insert, tab, enter = 0x11, 0x2D, 0x09, 0x0D
 
     def send(*keys):
+        if not owns_keyboard() and foreground() == "Translate page from French?" and owns_keyboard(require_application_title=False):
+            # Some managed Windows images still offer the Edge translation bubble.
+            # Escape it as a user would and require the app to have regained foreground.
+            user32.keybd_event(0x1B, 0, 0, 0)
+            user32.keybd_event(0x1B, 0, 2, 0)
+            time.sleep(.4)
+            report["actions"].append({"action":"dismiss Edge translation bubble"})
         if not owns_keyboard():
             raise RuntimeError("The Edge test window does not own the keyboard: " + foreground())
         for vk in keys:
@@ -93,7 +100,7 @@ def run():
         user32.GetWindowTextW(user32.GetForegroundWindow(), buf, len(buf))
         return buf.value
 
-    def owns_keyboard():
+    def owns_keyboard(*, require_application_title=True):
         pid = wintypes.DWORD()
         hwnd = user32.GetForegroundWindow()
         user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
@@ -104,7 +111,7 @@ def run():
             size = wintypes.DWORD(2048)
             image = ctypes.create_unicode_buffer(size.value)
             ok = kernel32.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size))
-            return bool(ok and Path(image.value).name.casefold() == "msedge.exe" and "earforge" in foreground().casefold())
+            return bool(ok and Path(image.value).name.casefold() == "msedge.exe" and (not require_application_title or "earforge" in foreground().casefold()))
         finally:
             kernel32.CloseHandle(handle)
 
@@ -163,8 +170,17 @@ def run():
 
     try:
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(channel="msedge", headless=False, args=["--force-renderer-accessibility"])
-            page = browser.new_page(locale="fr-FR")
+            edge_profile = base / "edge-profile"
+            (edge_profile / "Default").mkdir(parents=True)
+            (edge_profile / "Default" / "Preferences").write_text(json.dumps({
+                "translate": {"enabled": False},
+                "intl": {"accept_languages": "fr-FR,fr,en-US", "selected_languages": "fr-FR,fr,en-US"},
+            }), encoding="utf-8")
+            context = pw.chromium.launch_persistent_context(
+                str(edge_profile), channel="msedge", headless=False, locale="fr-FR",
+                args=["--lang=fr-FR", "--force-renderer-accessibility", "--disable-features=Translate,msEdgeTranslate"])
+            browser = context.browser
+            page = context.pages[0] if context.pages else context.new_page()
             page.set_default_timeout(15000)
             report["browserVersion"] = browser.version
             url = f"http://127.0.0.1:{server.server_port}/"
