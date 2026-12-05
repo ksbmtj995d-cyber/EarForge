@@ -145,8 +145,17 @@ try:
   return ['Return','focus automatique après écoute']
  observe('saisie-rappel','free-recall-input','Votre réponse',listen_and_answer)
  key('8');tab_to('free-recall-submit')
- hear_text('erreur-de-degre','Saisissez des degrés entiers de 1 à 7',lambda n:press('Return') if n==0 else [],6)
+ hear_text('erreur-de-degre','saisie non valable',lambda n:press('Return') if n==0 else [],8)
+ invalid=rows[-1]
+ assert utterances.matches('de 1 à 7', invalid['actual']),invalid
  assert active()=='free-recall-input'
+ state=js("return {invalid:document.getElementById('free-recall-input').getAttribute('aria-invalid'),error:document.getElementById('recall-error').textContent,question:document.getElementById('lab-instructions').textContent}")
+ assert state['invalid']=='true' and '1 à 7' in state['error'] and 'Question 1' in state['question'],state
+ invalid['visibleError']=state['error']
+ key('ctrl+a');key('2')
+ assert js("return document.getElementById('free-recall-input').value")=='2'
+ tab_to('free-recall-submit')
+ observe('correction-et-prochaine-question','recall-next','Question suivante',lambda:press('Return'))
  (run/'result.json').write_text(json.dumps({'status':'PASS','firefox':os.environ['FIREFOX_VER'],'orca':subprocess.check_output(['/usr/bin/python3',str(Path(__file__).with_name('start.py')),'--version'],text=True).strip(),'version':json.loads((site/'release.json').read_text())['version'],'manifestSha256':manifest,'rows':rows,'input':'X11 keyboard events','speech':'Orca Speech Dispatcher output and eSpeak NG PCM during each focus change'},ensure_ascii=False,indent=2))
 finally:
  (run/'partial.json').write_text(json.dumps({'manifestSha256':manifest,'rows':rows},ensure_ascii=False,indent=2))
