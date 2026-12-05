@@ -1,0 +1,53 @@
+name: EarForge Firefox ESR et Orca en français
+on:
+  push:
+    branches: [qualification/orca-earforge-76]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parole:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Installer le banc de lecture Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get -qq install -y --no-install-recommends firefox-esr firefox-esr-l10n-fr orca at-spi2-core xvfb xauth x11-utils openbox xdotool speech-dispatcher speech-dispatcher-espeak-ng espeak-ng alsa-utils dbus locales python3-pyatspi fonts-dejavu-core
+          sed -i 's/^# *fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen
+          locale-gen fr_FR.UTF-8
+          useradd -m -s /bin/bash lecteur
+          mkdir -p /home/lecteur/controle
+          cp -a qa/orca /home/lecteur/banc
+          cp -a qa/site /home/lecteur/site
+          chown -R lecteur:lecteur /home/lecteur
+          dpkg-query -W firefox-esr orca at-spi2-core espeak-ng speech-dispatcher
+      - name: Vérifier la parole et la sortie PCM
+        shell: bash
+        run: |
+          set -euo pipefail
+          su -s /bin/bash lecteur -c 'EARFORGE_SITE=/home/lecteur/site EARFORGE_ORCA_PREFIX=/ EARFORGE_FIREFOX_FR=$(find /usr -iname "langpack-fr@firefox.mozilla.org.xpi" -print -quit) bash /home/lecteur/banc/session.sh /home/lecteur/controle'
+      - name: Réunir les résultats
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p diagnostic
+          if test -d /home/lecteur/controle; then
+            cp /home/lecteur/controle/result.json diagnostic/ || true
+            cp -r /home/lecteur/controle/log diagnostic/ || true
+            gzip -f diagnostic/log/* 2>/dev/null || true
+          fi
+          sha256sum qa/site/INTEGRITE.json > diagnostic/candidat.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parole-orca
+          path: diagnostic
+          retention-days: 7
