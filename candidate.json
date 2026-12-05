@@ -1,8 +1,7 @@
 {
-  "commit": "6a1740e557091d284028010d75ef2e7c8760c61b",
-  "tree": "7cd7f3246438c005bfeda4091219846d6eb08395",
-  "parent": "5e3689c5bc31afeedaa510772167679c8e0f1f0b",
-  "manifest": "2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c",
-  "version": "11.78.0",
-  "phase": "avant3"
+  "phase": "final",
+  "version": "11.79.0",
+  "commit": "d79471886ebfb2a773ea99245079e6988d7b60f8",
+  "tree": "66aa78d4501d4932a90393671680c7ca0a366988",
+  "manifest": "52ea5599052ec299223d518dce5f43a9ee836cf21d5c958428f8ed9a4961a70e"
 }
