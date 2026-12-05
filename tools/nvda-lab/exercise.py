@@ -1,4 +1,4 @@
-"""Execute a keyboard journey in Edge with the official NVDA on a Windows desktop."""
+"""Execute a keyboard journeys in a visible browser with the official NVDA on a Windows desktop."""
 import ctypes
 from ctypes import wintypes
 import hashlib
@@ -25,7 +25,9 @@ def run():
     base = Path(os.environ["RUNNER_TEMP"]) / "earforge-nvda"
     log = base / "speech.log"
     out = base / "report.json"
-    report = {"status": "FAIL", "actions": [], "speechCheckpoints": []}
+    browser_name = os.environ["EARFORGE_NVDA_BROWSER"]
+    executable = {"edge":"msedge.exe", "firefox":"firefox.exe"}[browser_name]
+    report = {"status": "FAIL", "browserName":browser_name, "actions": [], "speechCheckpoints": []}
     root = Path.cwd()
     site = root if (root / "release.json").is_file() else root / "public"
     # Windows checkouts can translate LF into CRLF. Serve the immutable Git objects,
@@ -63,14 +65,14 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.75.0" or report["publicManifestSha256"] != "86b733892cbc3f7755d246e300e01001db50799b8939cea54e93d1f78adc9fc9":
+    if report["version"] != "11.76.0" or report["publicManifestSha256"] != "36705b7f29a1c25f45dcaa6dbff28da9e182f1e6ff16ab22bc80bd81b9038505":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "2fd3146eb64d1aa6c6bd70717da2a4c9fa568b4b" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "bd22492490c6a3be0dc8564dda54387542de7f8c" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
-    report["input"] = "Operating-system keyboard events on the foreground Edge window"
+    report["input"] = "Operating-system keyboard events on the foreground " + browser_name + " window"
     report["speechSource"] = "Official NVDA speech.speech.speak, level IO Speaking sequences"
     report["identity"] = json.loads((base / "identity.json").read_text(encoding="utf-8-sig"))
     class QualificationServer(ThreadingHTTPServer):
@@ -101,7 +103,7 @@ def run():
             time.sleep(.4)
             report["actions"].append({"action":"dismiss Edge translation bubble"})
         if not owns_keyboard():
-            raise RuntimeError("The Edge test window does not own the keyboard: " + foreground())
+            raise RuntimeError("The " + browser_name + " test window does not own the keyboard: " + foreground())
         for vk in keys:
             user32.keybd_event(vk, 0, 1 if vk in (insert, 0x26, 0x28) else 0, 0)
             time.sleep(.045)
@@ -125,7 +127,7 @@ def run():
             size = wintypes.DWORD(2048)
             image = ctypes.create_unicode_buffer(size.value)
             ok = kernel32.QueryFullProcessImageNameW(handle, 0, image, ctypes.byref(size))
-            return bool(ok and Path(image.value).name.casefold() == "msedge.exe" and (not require_application_title or "earforge" in foreground().casefold()))
+            return bool(ok and Path(image.value).name.casefold() == executable and (not require_application_title or "earforge" in foreground().casefold()))
         finally:
             kernel32.CloseHandle(handle)
 
@@ -207,15 +209,20 @@ def run():
 
     try:
         with sync_playwright() as pw:
-            edge_profile = base / "edge-profile"
-            (edge_profile / "Default").mkdir(parents=True)
-            (edge_profile / "Default" / "Preferences").write_text(json.dumps({
-                "translate": {"enabled": False},
-                "intl": {"accept_languages": "fr-FR,fr,en-US", "selected_languages": "fr-FR,fr,en-US"},
-            }), encoding="utf-8")
-            context = pw.chromium.launch_persistent_context(
-                str(edge_profile), channel="msedge", headless=False, locale="fr-FR",
-                args=["--lang=fr-FR", "--force-renderer-accessibility", "--disable-features=Translate,msEdgeTranslate"])
+            if browser_name == "firefox":
+                context = pw.firefox.launch_persistent_context(
+                    str(base / "firefox-profile"),headless=False,locale="fr-FR",
+                    firefox_user_prefs={"accessibility.force_disabled":-1,"browser.translations.enable":False})
+            else:
+                edge_profile = base / "edge-profile"
+                (edge_profile / "Default").mkdir(parents=True)
+                (edge_profile / "Default" / "Preferences").write_text(json.dumps({
+                    "translate": {"enabled": False},
+                    "intl": {"accept_languages": "fr-FR,fr,en-US", "selected_languages": "fr-FR,fr,en-US"},
+                }), encoding="utf-8")
+                context = pw.chromium.launch_persistent_context(
+                    str(edge_profile), channel="msedge", headless=False, locale="fr-FR",
+                    args=["--lang=fr-FR", "--force-renderer-accessibility", "--disable-features=Translate,msEdgeTranslate"])
             browser = context.browser
             page = context.pages[0] if context.pages else context.new_page()
             page.set_default_timeout(15000)
@@ -366,7 +373,27 @@ def run():
                 hear("récupération après interruption de voix",mark,"Testez la voix",mode="NVDA status announcement")
                 focus_name(page,"h1","Mains libres")
                 report["mainsLibres"]={"stopFocus":"home-title","voiceFailureFocus":"H1","webSpeechHeld":True}
-            for name,journey in [("unités de dictée de partition",score_units),("timbres et rythme MIDI",lecture_midi),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres)]:
+            def accompaniment_key():
+                page.goto(home_url,wait_until="load")
+                page.locator("#plus").wait_for()
+                activate(page,"#plus","Plus")
+                activate(page,"#plus-accompaniment","Accompagnement")
+                focus_name(page,"#accompaniment-tonic","Tonique")
+                mark=offset()
+                send(0x28)
+                time.sleep(.6)
+                if page.locator("#accompaniment-tonic").input_value()=="60":
+                    send(insert,0x20)
+                    time.sleep(.4)
+                    send(0x28)
+                    report["actions"].append({"action":"switch NVDA mode for native combobox"})
+                page.wait_for_function("()=>document.querySelector('#accompaniment-tonic')?.value==='61'")
+                hear("nom de la tonique choisie",mark,"ré bémol",mode="native select by keyboard")
+                activate(page,"#accompaniment-generate","Générer")
+                page.wait_for_function("()=>document.querySelector('#accompaniment-summary')?.textContent.includes('ré bémol majeur')")
+                report["accompanimentKey"]=page.locator("#accompaniment-summary").inner_text()
+
+            for name,journey in [("unités de dictée de partition",score_units),("timbres et rythme MIDI",lecture_midi),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres),("choix de la tonique au clavier",accompaniment_key)]:
                 try:
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
@@ -386,7 +413,7 @@ def run():
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         for check in report["speechCheckpoints"]:
             print("NVDA-CHECK " + json.dumps({k: check[k] for k in ("stage","mode","expected","matched")}, ensure_ascii=True))
-        print("NVDA-SCOPE " + json.dumps({k: report[k] for k in ("identity","version","publicManifestSha256","testedCommit","journeys","publicMidi","noAudioDeviceLogged","synthesizersLoaded") if k in report}, ensure_ascii=True))
+        print("NVDA-SCOPE " + json.dumps({k: report[k] for k in ("identity","browserName","browserVersion","accompanimentKey","version","publicManifestSha256","testedCommit","journeys","publicMidi","noAudioDeviceLogged","synthesizersLoaded") if k in report}, ensure_ascii=True))
         print(json.dumps({"status": report["status"], "version": report["version"],
                           "speechChecks": len(report["speechCheckpoints"]),
                           "failure": report.get("failure")}, ensure_ascii=True))
