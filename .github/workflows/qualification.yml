@@ -85,6 +85,10 @@ jobs:
           python -m pip install --disable-pip-version-check selenium==4.35.0
           if (!(Test-Path "$env:ProgramFiles/Mozilla Firefox/firefox.exe")) { choco install firefox -y --no-progress }
           Get-Item "$env:ProgramFiles/Mozilla Firefox/firefox.exe" | Select-Object VersionInfo
+      - name: Connecter un périphérique audio Windows virtuel
+        uses: AlekseyMartynov/action-vbcable-win@6ec0facd8780f0f463d7dc2fcfd630e06eb1fc0b
+      - name: Installer le prélèvement PCM
+        run: python -m pip install sounddevice==0.5.1
       - name: Start the official portable NVDA
         shell: pwsh
         run: ./harness/nvda/start.ps1
@@ -98,6 +102,8 @@ jobs:
           name: discours-nvda-${{ matrix.browser }}
           path: |
             evidence/identity.json
+            ${{ runner.temp }}/earforge-nvda/parole-*.wav
+            ${{ runner.temp }}/earforge-nvda/audio-endpoint.json
             ${{ runner.temp }}/earforge-nvda/report.json
             ${{ runner.temp }}/earforge-nvda/speech.log
             ${{ runner.temp }}/earforge-nvda/identity.json

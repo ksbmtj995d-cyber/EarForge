@@ -52,10 +52,15 @@ test('Énoncés VoiceOver réels dans les parcours',async({page,voiceOver,browse
    if(voiceOver.keyboardCommands.moveCursorToKeyboardFocus)await voiceOver.perform(voiceOver.keyboardCommands.moveCursorToKeyboardFocus,{capture:false});
    const positive=await observe('nom du contrôle au focus',()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));row.positive=norm(positive.last+' '+positive.history.join(' ')).includes(norm(word));
    if(name==='partition'){
+    await page.locator('#score-next').press('Enter');row.selectedMeasure=await page.locator('#score-measure-select').inputValue();
     const source=page.locator('#score-transcript');row.visibleTranscript=await source.innerText();await source.focus();
     if(voiceOver.keyboardCommands.moveCursorToKeyboardFocus)await voiceOver.perform(voiceOver.keyboardCommands.moveCursorToKeyboardFocus,{capture:false});
     await observe('lecture de la dictée visible',()=>voiceOver.perform(voiceOver.keyboardCommands.describeItem));
     for(let n=0;n<3;n++)await observe('lecture successive de la dictée '+n,()=>voiceOver.next());
+    row.retours=[];for(let n=0;n<3;n++){
+     const back=page.getByRole('button',{name:'Retour',exact:true}).first();if(!await back.isVisible())break;
+     await observe('retour '+(n+1),()=>back.press('Enter'));row.retours.push(await page.evaluate(()=>({id:document.activeElement.id,titre:document.querySelector('h1')?.textContent})));
+    }
    }
    if(name==='saisie'){await page.locator(selector).focus();await observe('saisie par touches',()=>page.keyboard.type('do'));row.typed=await page.locator(selector).inputValue();assert.equal(row.typed,'do');}
    row.status='MESURÉ';
@@ -72,7 +77,8 @@ test('premier geste de lancement',async({page,voiceOver})=>{
   try{
    await page.goto(origin);await page.locator('#start').waitFor();
    for(const s of route)await page.locator(s).press('Enter');
-   await page.locator(id).waitFor({timeout:5000});await page.evaluate(script+';observeAudio()');
+   await page.locator(id).waitFor({timeout:5000});r.initiallyDisabled=await page.locator(id).isDisabled();if(name==='accompagnement'&&r.initiallyDisabled){await page.locator('#accompaniment-generate').press('Enter');await page.waitForFunction(()=>!document.getElementById('accompaniment-play').disabled);r.preparation='Générer avant de mesurer Écouter'}
+   await page.evaluate('('+script.trim()+')()');
    const from=(await voiceOver.spokenPhraseLog()).length;
    await page.locator(id).press('Enter');await page.waitForTimeout(6500);
    Object.assign(r,await page.evaluate(()=>({audio:window.qaAudio,heading:document.querySelector('h1')?.textContent,active:document.activeElement.id})));

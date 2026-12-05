@@ -215,6 +215,8 @@ def run():
             hear("opened " + selector, mark, expect)
         return mark
 
+    from pcm import Monitor
+    montage = Monitor(base)
     try:
         with sync_playwright() as pw:
             if browser_name == "firefox":
@@ -289,16 +291,22 @@ def run():
                     if name=='saisie' and page.evaluate("()=>document.getElementById('free-recall-input').disabled"):
                         if page.evaluate("()=>!!document.getElementById('lab-listen')"):
                             tab_to(page,'#lab-listen');take('écouter la question',lambda:send(enter))
-                        for _ in range(50):
-                            if page.evaluate("()=>!document.getElementById('free-recall-input').disabled"):break
+                        for _ in range(70):
+                            if page.evaluate("()=>Boolean(document.querySelector('#free-recall-input:enabled'))"):break
+                            if page.evaluate("()=>!document.querySelector('#free-recall-input')"):raise AssertionError('Lecture audio interrompue : '+page.locator('h1').inner_text())
                             time.sleep(.5)
+                        assert page.evaluate("()=>Boolean(document.querySelector('#free-recall-input:enabled'))"),'Réponse désactivée après 35 secondes'
                     row['title']=page.locator('h1').inner_text()
                     take('début du document',lambda:send(ctrl,0x24),.65)
                     for ix in range(11):take('ligne suivante '+str(ix+1),lambda:send(0x28))
                     expose(selector);tab_to(page,selector)
-                    take('nom du contrôle au focus',lambda:send(insert,tab),1.1)
+                    montage.start()
+                    take('nom du contrôle au focus',lambda:send(insert,tab),2.0)
+                    row['pcmFocus']=montage.save(name)
                     row['positive']=folded(word) in folded(' '.join(row['observations'][-1]['history']))
                     if name=='partition':
+                        tab_to(page,'#score-next');take('mesure suivante',lambda:send(enter))
+                        row['selectedMeasure']=page.evaluate("()=>document.querySelector('#score-measure-select').value")
                         row['visibleTranscript']=page.locator('#score-transcript').inner_text()
                         tab_to(page,'#score-transcript');take('lecture de la dictée visible',lambda:send(insert,0x26),.8)
                         for n in range(4):take('lecture suivante de la mesure '+str(n),lambda:send(0x28))
@@ -316,6 +324,7 @@ def run():
     except Exception:
         report["failure"] = traceback.format_exc()
     finally:
+        montage.close()
         server.shutdown()
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         for check in report["speechCheckpoints"]:
