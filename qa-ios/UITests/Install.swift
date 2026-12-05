@@ -121,9 +121,16 @@ final class Install: XCTestCase {
         attach("safari-at-product",safari)
         try require(ready,"Candidate failed to boot in Safari")
         try tapShare()
-        let install=marked(safari,"Add to Home Screen")
-        if !install.waitForExistence(timeout:3) || !install.isHittable {
-            for _ in 0..<5 { safari.swipeUp(); if install.exists && install.isHittable { break } }
+        let actions=safari.collectionViews["activityCollectionView"]
+        try require(actions.waitForExistence(timeout:25),"Share action list did not load")
+        let copy=named(safari,.cell,"Copy")
+        try require(copy.waitForExistence(timeout:20),"Native sharing actions did not finish loading")
+        let install=named(safari,.cell,"Add to Home Screen")
+        for _ in 0..<7 {
+            if install.exists && install.isHittable { break }
+            let start=actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.85))
+            let end=actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.15))
+            start.press(forDuration:0.1,thenDragTo:end)
         }
         attach("share-sheet",safari)
         try require(install.exists && install.isHittable,"Share sheet has no Add to Home Screen action")
