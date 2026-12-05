@@ -26,7 +26,7 @@ let browser,ports;
    const timeout=performance.now()+5000;
    while(records.slice(start).filter(r=>[8,9].includes(r.bytes[0]>>4)).length<8&&performance.now()<timeout)await new Promise(r=>setTimeout(r,10));
    render.finish();await new Promise(r=>setTimeout(r,45));osc.stop();await clock.close();
-   return{tempo,transpose,method:mode.clockMapping,targets,from:output.name,to:input.name,received:records.slice(start)};
+   return{tempo,transpose,method:mode.clockMapping,schedulingMethod:mode.schedulingMethod,nativeClear:typeof output.clear,targets,from:output.name,to:input.name,received:records.slice(start)};
   },{tempo,transpose});
   const notes=settings.received.filter(r=>[8,9].includes(r.bytes[0]>>4));assert.equal(notes.length,8);const measurements=[];
   for(const [i,t] of settings.targets.entries()){
@@ -34,6 +34,14 @@ let browser,ports;
   }
   assert.ok(settings.received.some(r=>r.bytes[0]===176&&r.bytes[1]===120),'Coupure finale absente');report.measurements.push({...settings,measurements});
  }
+ report.cancellation=await page.evaluate(async()=>{
+  const {records,output}=window.loopMeasurement,ctx=new AudioContext();await ctx.resume();
+  const r=new EarForgeMidiOutput.Renderer(output),e={kind:'note',instrument:'piano',role:'target',time:0,duration:.09,pitch:81,velocity:.64},p={duration:.5,events:[e]},before=records.length;
+  const play=()=>{const anchor=ctx.currentTime+.3;const mode=r.prepare(p,anchor,ctx);r.render(e,anchor);return mode.schedulingMethod;};
+  const method=play();r.finish();await new Promise(resolve=>setTimeout(resolve,550));const afterStop=records.slice(before).filter(x=>x.bytes[0]>>4===9);
+  const count=records.length;play();await new Promise(resolve=>setTimeout(resolve,650));r.finish();await ctx.close();
+  return{method,soundedAfterCancel:afterStop,afterReplay:records.slice(count).filter(x=>[8,9].includes(x.bytes[0]>>4))};
+ });assert.deepEqual(report.cancellation.soundedAfterCancel,[]);assert.deepEqual(report.cancellation.afterReplay.map(r=>r.bytes),[[144,81,81],[128,81,0]]);
  report.scope='Sortie Web MIDI du moteur public vers une destination virtuelle CoreMIDI native sur macOS. Retour sur une source virtuelle CoreMIDI, MIDIMessageEvent de confiance dans Chrome. Les horodatages cibles, les horodatages MIDI et l’arrivée des rappels sont distincts. Aucun synthétiseur ni câble physique.';
  report.status='PASS';
 })().catch(e=>{report.status='FAIL';report.error=String(e.stack||e);process.exitCode=1;}).finally(async()=>{fs.writeFileSync('coremidi.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({status:report.status,error:report.error,cas:report.measurements?.length}));await browser?.close();ports?.stdin.end('quit\n');server.close();});
