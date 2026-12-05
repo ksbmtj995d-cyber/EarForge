@@ -40,7 +40,7 @@ def run(row):
  def click(selector):
   ready(selector);wire('POST',sid+'/element/'+find(selector)+'/click',{})
  def layout():
-  js("""const s=document.createElement('style');s.textContent='*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';document.head.appendChild(s);""")
+  js("""const s=new CSSStyleSheet();s.replaceSync('* {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}');document.adoptedStyleSheets=[...document.adoptedStyleSheets,s];""")
   r=js("return {width:innerWidth,height:innerHeight,spacing:getComputedStyle(document.querySelector('h1')).letterSpacing,scroll:document.documentElement.scrollWidth,controller:navigator.serviceWorker.controller?.scriptURL||null}")
   assert float(r['spacing'].replace('px',''))>1 and r['scroll']<=r['width']+1,r
   row.setdefault('dimensions',[]).append(r)
