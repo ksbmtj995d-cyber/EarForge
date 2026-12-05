@@ -34,12 +34,25 @@ def shell(*args,**kwargs):
     return adb('shell',*args,**kwargs)
 
 def ui():
-    for _ in range(3):
-        shell('uiautomator','dump','--compressed','/sdcard/earforge-ui.xml',required=False,timeout=15)
-        raw=adb('exec-out','cat','/sdcard/earforge-ui.xml',required=False)
-        try: return ET.fromstring(raw)
-        except ET.ParseError: time.sleep(.6)
-    raise RuntimeError('Aucune hiérarchie UI Android lisible.')
+    deadline=time.monotonic()+45
+    attempt=0
+    destination='/sdcard/earforge-ui.xml'
+    while time.monotonic()<deadline:
+        attempt+=1
+        try:
+            shell('rm','-f',destination,required=False)
+            options=['--compressed'] if attempt%2 else []
+            log=shell('uiautomator','dump',*options,destination,required=False,timeout=18)
+            raw=adb('exec-out','cat',destination,required=False,timeout=5)
+            tree=ET.fromstring(raw)
+            if tree.tag=='hierarchy' and len(tree):
+                if attempt>1:receipt.setdefault('hierarchyRetries',[]).append(attempt)
+                return tree
+        except (ET.ParseError,subprocess.TimeoutExpired):
+            pass
+        time.sleep(.7)
+    raise RuntimeError('Aucune hiérarchie UI Android lisible dans le délai de 45 secondes.')
+
 
 def attrs(el):
     return [el.get(k,'').strip() for k in ('text','content-desc','resource-id')]
