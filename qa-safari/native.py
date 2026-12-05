@@ -18,8 +18,8 @@ PRODUCT=ROOT/'application'
 RESULT=ROOT/'qa-safari/results'
 RESULT.mkdir(exist_ok=True)
 RECEIPT=RESULT/'safari-macos.json'
-MANIFEST_SHA='36705b7f29a1c25f45dcaa6dbff28da9e182f1e6ff16ab22bc80bd81b9038505'
-VERSION='11.76.0'
+MANIFEST_SHA='c87e6be1d38263c3b66e5f2340144a45b82b7e0dd474d9d902ea505ba5631f6b'
+VERSION='11.77.0'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def wire(method,path,data=None):
@@ -52,6 +52,9 @@ try:
     for item in manifest['files']:
         path=PRODUCT/item['path']
         assert path.stat().st_size==item['bytes'] and digest(path)==item['sha256'],item['path']
+    result['productCommit']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD'],text=True).strip()
+    result['tree']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD^{tree}'],text=True).strip()
+    assert result['productCommit']=='fe680e13ef887a16eabd68e82a44311af00cf15d' and result['tree']=='9e25183a1f6fdb7bca98026396b44b5abec5423b'
     result['manifestSHA256']=MANIFEST_SHA
     result['macOS']=subprocess.check_output(['sw_vers'],text=True)
     handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(PRODUCT))
@@ -95,6 +98,15 @@ try:
         eventually(lambda:js("return document.querySelector('#score-stop')?.getAttribute('aria-disabled')==='false'"))
         js("document.querySelector('#score-stop').click()")
         result['checks']=['release and every asset verified','native Safari opened partition reader','minor/major signature spelling','two source attacks','CC64-duration playback','General MIDI conga','written transcription export available','transport start and stop']
+        new_tempo=js("""const note='<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note>';
+            const rows=[[60],[999]].map((row,i)=>'<measure number="'+(i+1)+'"><attributes><divisions>1</divisions></attributes><sound tempo="'+row[0]+'"/>'+note+'</measure>').join('');
+            const raw='<score-partwise><part-list><score-part id="p"><part-name>Piano</part-name></score-part></part-list><part id="p">'+rows+'</part></score-partwise>';
+            const s=EarForgeScoreModel.parse(raw),p=EarForgeScorePlayer.compile(s,{from:0,to:0});
+            let refusal=false;try{EarForgeScorePlayer.compile(s);}catch(e){refusal=/hors plage/.test(e.message);}
+            return {selectedDuration:p.duration,events:p.events.length,refusal};""")
+        assert new_tempo=={'selectedDuration':1,'events':1,'refusal':True},new_tempo
+        result['tempoSelection77']=new_tempo
+        result['checks'].append('selected measure and whole-score tempo limits')
         result['status']='PASS'
 except Exception as exc:
     result['error']=repr(exc)
