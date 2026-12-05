@@ -15,10 +15,10 @@ done
 xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitDeveloperExtras -bool true
 xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitWebInspectorEnabled -bool true
 xcrun simctl spawn "$SIM_ID" defaults write com.apple.webinspectord RemoteAutomationEnabled -bool true
-open -a Simulator --args -CurrentDeviceUDID "$SIM_ID"
+open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$SIM_ID" || true
 xcrun simctl launch "$SIM_ID" com.apple.mobilesafari || true
 xcrun simctl openurl "$SIM_ID" about:blank
-sudo safaridriver --enable
+sudo safaridriver --enable || true
 safaridriver -p 4444 > evidence/safaridriver.log 2>&1 &
 driverpid=$!
 for i in {1..35}; do if curl -fsS 'http://127.0.0.1:4444/status' > evidence/w3c-status.json; then break; fi; sleep 1; done
