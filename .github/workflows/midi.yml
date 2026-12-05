@@ -1,0 +1,34 @@
+name: EarForge boucle MIDI native macOS
+on:
+  push:
+    branches: [qualification/coremidi-earforge-78]
+permissions:
+  contents: read
+jobs:
+  midi:
+    runs-on: macos-15
+    timeout-minutes: 10
+    env:
+      PRODUCT: 84e30688e9cf2ef6b6db279a6393f2472194aab0
+      TREE: 2ee5235895725c56d682e5e1cb0c1e4fedbfb5d6
+      MANIFEST: 68ac0d904cecee6938d0f803bb529ba4fef16869525c9f439b1d3b1f0bd5ee98
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: product
+          ref: 84e30688e9cf2ef6b6db279a6393f2472194aab0
+          persist-credentials: false
+      - name: Préparer CoreMIDI et le pilote Chrome
+        run: |
+          xcrun clang -O2 -Wno-deprecated-declarations qa-midi/ports.c -framework CoreFoundation -framework CoreMIDI -o "$RUNNER_TEMP/earforge-ports"
+          npm install --prefix "$RUNNER_TEMP/midi-node" --no-audit --no-fund --ignore-scripts playwright-core@1.62.1
+      - name: Mesurer la sortie et le retour
+        run: NODE_PATH="$RUNNER_TEMP/midi-node/node_modules" NATIVE_PORTS="$RUNNER_TEMP/earforge-ports" node qa-midi/mesure.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: coremidi-natif
+          path: coremidi.json
