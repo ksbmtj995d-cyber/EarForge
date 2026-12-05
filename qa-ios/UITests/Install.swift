@@ -39,7 +39,7 @@ final class SafariPaths: XCTestCase {
         record("unexpected-"+tag);throw reject(tag+" destination absente")
     }
     @MainActor func version(_ phase: String) throws {
-        let v=element("Version 11.77.0")
+        let v=element("Version 11.78.0")
         for _ in 0..<12 {
             if v.exists { break }
             safari.swipeUp();Thread.sleep(forTimeInterval:0.4)
@@ -56,14 +56,14 @@ final class SafariPaths: XCTestCase {
         let appBack=element("Retour",.button)
         try tap(plus,reaching:score,tag:phase+"-plus")
         try tap(guide,reaching:guideTitle,tag:phase+"-initial-guide")
-        try version(phase+"-initial-version-11.77.0")
+        try version(phase+"-initial-version-11.78.0")
         try tap(appBack,reaching:score,upward:true,tag:phase+"-initial-return-plus")
         try tap(score,reaching:full,tag:phase+"-file-selector")
         try tap(full,reaching:piece,tag:phase+"-full-score")
         try tap(appBack,reaching:full,upward:true,tag:phase+"-return-file-selector")
         try tap(appBack,reaching:guide,upward:true,tag:phase+"-return-plus")
         try tap(guide,reaching:guideTitle,tag:phase+"-guide")
-        try version(phase+"-version-11.77.0")
+        try version(phase+"-version-11.78.0")
     }
     @MainActor func testSafariOnlineThenOffline() async throws {
         if safari.state != .runningForeground { safari.activate() }

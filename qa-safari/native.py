@@ -18,8 +18,8 @@ PRODUCT=ROOT/'application'
 RESULT=ROOT/'qa-safari/results'
 RESULT.mkdir(exist_ok=True)
 RECEIPT=RESULT/'safari-macos.json'
-MANIFEST_SHA='9eeb869b483c10d0fd3cee9de2ac10dbb5c58d88b764f5edf9c4ebaead996020'
-VERSION='11.77.0'
+MANIFEST_SHA='68ac0d904cecee6938d0f803bb529ba4fef16869525c9f439b1d3b1f0bd5ee98'
+VERSION='11.78.0'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 def wire(method,path,data=None):
@@ -54,7 +54,7 @@ try:
         assert path.stat().st_size==item['bytes'] and digest(path)==item['sha256'],item['path']
     result['productCommit']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD'],text=True).strip()
     result['tree']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD^{tree}'],text=True).strip()
-    assert result['productCommit']=='5e3689c5bc31afeedaa510772167679c8e0f1f0b' and result['tree']=='a20a12b9d9c93e7db9b0464957d51a4b7e78622d'
+    assert result['productCommit']=='84e30688e9cf2ef6b6db279a6393f2472194aab0' and result['tree']=='2ee5235895725c56d682e5e1cb0c1e4fedbfb5d6'
     result['manifestSHA256']=MANIFEST_SHA
     result['macOS']=subprocess.check_output(['sw_vers'],text=True)
     handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(PRODUCT))
@@ -107,6 +107,20 @@ try:
         assert new_tempo=={'selectedDuration':1,'events':1,'refusal':True},new_tempo
         result['tempoSelection77']=new_tempo
         result['checks'].append('selected measure and whole-score tempo limits')
+        # Each controller ends the same notes at a different beat under damper.
+        timings={}
+        for controller in [120,121,123]:
+            events=[0,176,64,127,0,144,60,90,24,128,60,0,24,176,controller,0,48,176,64,0,0,255,47,0]
+            payload=bytes.fromhex('4d54686400000006000000010060')+b'MTrk'+len(events).to_bytes(4,'big')+bytes(events)
+            js("""window.modeTiming=null;const b=Uint8Array.from(atob(arguments[0]),c=>c.charCodeAt(0));
+                EarForgeScoreImport.load(new File([b],'controle.mid')).then(score=>{
+                  const a=EarForgeScorePlayer.compile(score),b=EarForgeScorePlayer.compile(score,{tempo:240});
+                  window.modeTiming=[a.events[0].duration,b.events[0].duration];
+                }).catch(e=>{window.modeTiming={error:String(e)};});""",base64.b64encode(payload).decode())
+            timings[str(controller)]=eventually(lambda:js('return window.modeTiming;'))
+        assert timings=={'120':[.25,.125],'121':[.25,.125],'123':[.5,.25]},timings
+        result['channelModes78']=timings
+        result['checks'].append('three channel modes with damper at two tempi')
         result['status']='PASS'
 except Exception as exc:
     result['error']=repr(exc)
