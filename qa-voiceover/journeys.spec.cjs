@@ -40,7 +40,7 @@ for (const [name,route] of Object.entries(routes)){
    };
    try{
      await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
-     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.77.0');
+     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.78.0');
      try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=voiceOver.version;}catch{}
      step('Application loaded');
      for(const selector of route.enter){await page.locator(selector).click();step('Open route using the native page control',{selector});}
@@ -108,7 +108,7 @@ test('reader-only singing journey', async ({page,voiceOver,browser})=>{
   }
   try{
     await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
-    assert.equal(await page.evaluate(()=>EarForgeRelease.version),'11.77.0');
+    assert.equal(await page.evaluate(()=>EarForgeRelease.version),'11.78.0');
     await voiceOver.navigateToWebContent();
     record('VO entered web content',await voiceOver.lastSpokenPhrase());
     await activate(/^Plus\b.*(?:button|bouton)/i,'#plus-vocal');
@@ -130,11 +130,14 @@ test('VoiceOver identifies the MIDI transcription export',async({page,voiceOver,
     await page.goto(origin);
     await page.locator('#plus').click({timeout:50000});
     await page.locator('#plus-score').click();
-    const track=Buffer.from([0,255,89,2,255,0,0,176,64,127,0,144,70,96,96,128,70,0,96,176,64,0,0,255,47,0]);
+    const track=Buffer.from([0,255,89,2,255,0,0,176,64,127,0,144,70,96,96,176,123,0,96,176,64,0,0,255,47,0]);
     const chunk=Buffer.alloc(8);chunk.write('MTrk');chunk.writeUInt32BE(track.length,4);
     const buffer=Buffer.concat([Buffer.from('4d54686400000006000000010060','hex'),chunk,track]);
     await page.locator('#score-fichier-musicxml').setInputFiles({name:'si-bemol.mid',mimeType:'audio/midi',buffer});
     await page.locator('#score-reader-page').waitFor({state:'visible'});
+    const summary=page.locator('#score-status');
+    proof.scoreAnnouncement={text:await summary.innerText(),live:await summary.getAttribute('aria-live'),atomic:await summary.getAttribute('aria-atomic')};
+    assert.match(proof.scoreAnnouncement.text,/^si-bemol\.mid\./);assert.equal(proof.scoreAnnouncement.live,'polite');assert.equal(proof.scoreAnnouncement.atomic,'true');
     proof.transcription=await page.locator('#score-transcript').innerText();
     assert.match(proof.transcription,/si bémol/i);assert.match(proof.transcription,/fa majeur/i);
     await page.locator('#score-settings summary').click();
