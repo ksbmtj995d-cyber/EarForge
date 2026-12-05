@@ -46,13 +46,16 @@ for i in {1..30}; do xdpyinfo >/dev/null 2>&1 && break; sleep .1; done
 openbox --config-file "$D/etc/xdg/openbox/rc.xml" >"$runpath/log/wm.log" 2>&1 & pids+=($!)
 "$D/usr/libexec/at-spi2-registryd" >"$runpath/log/registry.log" 2>&1 & pids+=($!)
 cp -r "$D/etc/speech-dispatcher/modules" "$runpath/speech/"
+mkfifo "$runpath/speech.fifo"
+exec 9<>"$runpath/speech.fifo"
+cat "$runpath/speech.fifo" >"$runpath/speech.pcm" & pids+=($!)
 export ALSA_CONFIG_PATH="$runpath/alsa.conf"
 cat >"$ALSA_CONFIG_PATH" <<EOF
 </usr/share/alsa/alsa.conf>
 pcm.trace {
  type file
  slave.pcm "null"
- file "$runpath/speech.pcm"
+ file "$runpath/speech.fifo"
  format "raw"
 }
 EOF

@@ -87,7 +87,7 @@ try:
     wait(lambda:utterances.matches(expected,words(pos)),8)
   assert active()==ident
   wait(lambda:pcm.is_file() and pcm.stat().st_size>offset+400)
-  wait(lambda:any(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000])))
+  wait(lambda:sum(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000]))>100)
   raw=pcm.read_bytes()[offset:];samples=array.array('h');samples.frombytes(raw[:len(raw)//2*2])
   audible=sum(abs(a)>32 for a in samples);assert audible>100
   spoken=words(pos)
@@ -115,7 +115,7 @@ try:
    except Exception:pass
   else:raise RuntimeError(label+' absent: '+str(words(pos)[-20:]))
   wait(lambda:pcm.exists() and pcm.stat().st_size>offset+400)
-  wait(lambda:any(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000])))
+  wait(lambda:sum(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000]))>100)
   raw=pcm.read_bytes()[offset:];samples=array.array('h');samples.frombytes(raw[:len(raw)//2*2]);above=sum(abs(x)>32 for x in samples)
   assert above>100
   rows.append({'step':label,'focus':active(),'expected':expected,'actual':words(pos)[-22:],'keys':keys,'pcmAbove32':above,'pcmSamples':len(samples)})
