@@ -9,9 +9,9 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 10
     env:
-      PRODUCT: c54cb43f0bd9cd910318a03c788a684272e3a01d
-      TREE: 94ca11cf70050602454e2c2b0fc4391702251013
-      MANIFEST: 387738aea31d28ac3ce7fa74eb59b8efe0f1175657a414f7bc187ba05043618c
+      PRODUCT: 6a1740e557091d284028010d75ef2e7c8760c61b
+      TREE: 7cd7f3246438c005bfeda4091219846d6eb08395
+      MANIFEST: 2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: product
-          ref: c54cb43f0bd9cd910318a03c788a684272e3a01d
+          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
           persist-credentials: false
       - name: Préparer CoreMIDI et le pilote Chrome
         run: |
