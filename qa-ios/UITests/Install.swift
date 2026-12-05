@@ -111,6 +111,9 @@ final class Install: XCTestCase {
                 let standalone = named(safari,.switch,"Open as Web App")
                 if standalone.exists && standalone.value as? String == "0" { standalone.tap() }
                 attach("add-to-home-screen",safari)
+                let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format:"enabled == true AND hittable == true"), object:confirm)
+                try require(XCTWaiter.wait(for:[ready],timeout:60) == .completed,"Add to Home Screen did not become actionable")
+                attach("confirmed-add-control",safari)
                 confirm.tap()
                 return
             }
