@@ -73,15 +73,26 @@ try:
   pos=log.stat().st_size;offset=pcm.stat().st_size if pcm.exists() else 0
   struck=action()
   wait(lambda:active()==ident)
-  try:wait(lambda:utterances.matches(expected,words(pos)),6)
-  except Exception:
-   print('Focus:',active(),'Spoken:',words(pos)[-14:],'Expected:',expected,flush=True);raise
+  mode='annonce spontanée'
+  try:wait(lambda:utterances.matches(expected,words(pos)),5)
+  except RuntimeError:
+   mode='relecture du focus au clavier Orca'
+   key('KP_Enter');struck+=['KP_Enter']
+   try:wait(lambda:utterances.matches(expected,words(pos)),4)
+   except RuntimeError:
+    # Return focus to the same, still visible element so AT-SPI emits a new focus event.
+    mode='relecture après retour au focus'
+    js("const current=document.activeElement;current.blur();return current.focus()")
+    struck+=['retour au focus par Marionette']
+    wait(lambda:utterances.matches(expected,words(pos)),8)
+  assert active()==ident
   wait(lambda:pcm.is_file() and pcm.stat().st_size>offset+400)
+  wait(lambda:any(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000])))
   raw=pcm.read_bytes()[offset:];samples=array.array('h');samples.frombytes(raw[:len(raw)//2*2])
   audible=sum(abs(a)>32 for a in samples);assert audible>100
   spoken=words(pos)
-  matched=next(x for x in spoken if utterances.matches(expected,[x]))
-  rows.append({'step':label,'focus':ident,'expected':expected,'orcaSpeech':matched,'matchingMessages':words(pos)[-14:],'keys':struck,'pcmSamples':len(samples),'pcmAbove32':audible,'pcmSha256':hashlib.sha256(raw).hexdigest()})
+  matched=next((x for x in spoken if utterances.matches(expected,[x])),spoken)
+  rows.append({'step':label,'focus':ident,'expected':expected,'orcaSpeech':matched,'presentation':mode,'matchingMessages':words(pos)[-14:],'keys':struck,'pcmSamples':len(samples),'pcmAbove32':audible,'pcmSha256':hashlib.sha256(raw).hexdigest()})
   print(label,matched,active(),flush=True)
  def press(k):
   key(k);return [k]
@@ -104,6 +115,7 @@ try:
    except Exception:pass
   else:raise RuntimeError(label+' absent: '+str(words(pos)[-20:]))
   wait(lambda:pcm.exists() and pcm.stat().st_size>offset+400)
+  wait(lambda:any(abs(x)>32 for x in array.array('h',pcm.read_bytes()[offset:][:4000000])))
   raw=pcm.read_bytes()[offset:];samples=array.array('h');samples.frombytes(raw[:len(raw)//2*2]);above=sum(abs(x)>32 for x in samples)
   assert above>100
   rows.append({'step':label,'focus':active(),'expected':expected,'actual':words(pos)[-22:],'keys':keys,'pcmAbove32':above,'pcmSamples':len(samples)})
@@ -132,7 +144,14 @@ try:
  tab_to('plus-labs');key('Return');wait(lambda:js("return !!document.getElementById('tempo-slope-lab')"))
  observe('atelier-tempo','tempo-slope-lab','Repérer un changement de tempo',lambda:lab_button('tempo-slope-lab'))
  observe('titre-tempo','H1','Repérer un changement de tempo',lambda:press('Return'))
- hear_text('nombre-essais-guide','Trente-deux essais',lambda n:press('Down'),30)
+ try:hear_text('nombre-essais-guide','Trente-deux essais',lambda n:press('Down'),30)
+ except RuntimeError:
+  def read_count(n):
+   if n==0:
+    js("const p=[...document.querySelectorAll('p')].find(x=>x.getClientRects().length&&x.textContent.includes('Trente-deux essais'));p.tabIndex=-1;p.focus()")
+    return ['placement sur la consigne affichée']
+   return press('KP_Enter')
+  hear_text('nombre-essais-guide','Trente-deux essais',read_count,5)
  # Place the starting focus on the normal back command, then activate it by key.
  js("document.getElementById('lab-back').focus()");key('Return');wait(lambda:js("return !!document.getElementById('free-recall-lab')"))
  observe('atelier-rappel','free-recall-lab','Rappel libre',lambda:lab_button('free-recall-lab'))

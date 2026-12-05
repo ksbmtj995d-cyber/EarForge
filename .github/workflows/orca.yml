@@ -1,7 +1,7 @@
 name: EarForge Firefox ESR et Orca en français
 on:
   push:
-    branches: [qualification/orca-earforge-76]
+    branches: [qualification/orca-earforge-77]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,9 +13,29 @@ jobs:
       options: --shm-size=1g
     timeout-minutes: 16
     steps:
+      - name: Installer Git et Python pour vérifier l’identité
+        run: apt-get -qq update && apt-get -qq install -y --no-install-recommends git ca-certificates python3
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: "fe680e13ef887a16eabd68e82a44311af00cf15d"
+          path: application
+      - name: Vérifier le candidat et le manifeste public
+        shell: bash
+        env:
+          EXPECTED_REV: "fe680e13ef887a16eabd68e82a44311af00cf15d"
+          EXPECTED_TREE: "9e25183a1f6fdb7bca98026396b44b5abec5423b"
+          EXPECTED_MANIFEST: "c87e6be1d38263c3b66e5f2340144a45b82b7e0dd474d9d902ea505ba5631f6b"
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/application"
+          test "$(git -C application rev-parse HEAD)" = "$EXPECTED_REV"
+          test "$(git -C application rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+          echo "$EXPECTED_MANIFEST  application/INTEGRITE.json" | sha256sum -c -
+          test "$(python3 -c 'import json; print(json.load(open("application/release.json"))["version"])')" = 11.77.0
       - name: Installer le banc de lecture Linux
         shell: bash
         run: |
@@ -28,7 +48,7 @@ jobs:
           useradd -m -s /bin/bash lecteur
           mkdir -p /home/lecteur/controle
           cp -a qa/orca /home/lecteur/banc
-          cp -a qa/site /home/lecteur/site
+          cp -a application /home/lecteur/site
           chown -R lecteur:lecteur /home/lecteur
           dpkg-query -W firefox-esr orca at-spi2-core espeak-ng speech-dispatcher
       - name: Vérifier la parole et la sortie PCM
@@ -46,10 +66,10 @@ jobs:
             cp -r /home/lecteur/controle/log diagnostic/ || true
             gzip -f diagnostic/log/* 2>/dev/null || true
           fi
-          sha256sum qa/site/INTEGRITE.json > diagnostic/candidat.sha256
+          sha256sum application/INTEGRITE.json > diagnostic/candidat.sha256
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: parole-orca
+          name: orca-11-77-firefox-esr
           path: diagnostic
           retention-days: 7
