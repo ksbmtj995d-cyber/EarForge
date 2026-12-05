@@ -15,7 +15,7 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
+          ref: e2ab06b4e404a98534d01c96ec173c975d74e4fa
       - run: |
           python3 identity.py
           sw_vers | tee evidence/macos.txt
