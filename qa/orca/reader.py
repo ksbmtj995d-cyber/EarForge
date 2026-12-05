@@ -138,13 +138,12 @@ try:
  observe('atelier-rappel','free-recall-lab','Rappel libre',lambda:lab_button('free-recall-lab'))
  key('Return');wait(lambda:js("return !!document.getElementById('lab-start')"))
  tab_to('lab-start');key('Return');wait(lambda:js("return !!document.getElementById('lab-listen')"))
- tab_to('lab-listen');key('Return')
- try:wait(lambda:js("return document.querySelector('#free-recall-input')?.disabled === false"),30)
- except Exception:
-  print('État du son',js("return document.getElementById('app').innerText"),flush=True);raise
- # Re-enter the editable field from the neighbouring validation command to hear its label and format.
- tab_to('free-recall-submit')
- observe('saisie-rappel','free-recall-input','Votre réponse',lambda:press('Shift+Tab'))
+ tab_to('lab-listen')
+ def listen_and_answer():
+  key('Return')
+  wait(lambda:js("return document.querySelector('#free-recall-input')?.disabled === false"),30)
+  return ['Return','focus automatique après écoute']
+ observe('saisie-rappel','free-recall-input','Votre réponse',listen_and_answer)
  key('8');tab_to('free-recall-submit')
  hear_text('erreur-de-degre','Saisissez des degrés entiers de 1 à 7',lambda n:press('Return') if n==0 else [],6)
  assert active()=='free-recall-input'
