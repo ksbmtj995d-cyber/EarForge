@@ -54,7 +54,7 @@ final class Install: XCTestCase {
             if !guide.exists { break }
         }
         try require(heading.exists,"Guide did not open in the offline Web.app")
-        let version = named(web,.staticText,"Version 11.76.0")
+        let version = named(web,.staticText,"Version 11.77.0")
         if !version.waitForExistence(timeout:5) {
             for _ in 0..<8 {
                 web.swipeUp()
