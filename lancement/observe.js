@@ -32,5 +32,5 @@ for(const ctor of [window.AudioBufferSourceNode,window.OscillatorNode]){
  const start=ctor.prototype.start;
  ctor.prototype.start=function(...args){const result=start.apply(this,args);observer.sources.push({type:this.constructor.name,at:performance.now(),scheduled:args[0]||0,state:this.context.state,frames:this.buffer?.length||0});return result;};
 }
-if(window.SpeechSynthesis){const speak=SpeechSynthesis.prototype.speak;SpeechSynthesis.prototype.speak=function(u){observer.appSpeech.push({text:u.text,at:performance.now()});return speak.call(this,u);};}
+if(window.SpeechSynthesis){const speak=SpeechSynthesis.prototype.speak;SpeechSynthesis.prototype.speak=function(u){const row={text:u.text,at:performance.now(),events:[]};observer.appSpeech.push(row);for(const name of ['start','end','error'])u.addEventListener(name,e=>row.events.push({type:name,time:performance.now(),elapsed:e.elapsedTime,reason:e.error||null}));return speak.call(this,u);};}
 document.addEventListener('click',e=>{if(e.isTrusted)observer.gestes.push({id:e.target.closest('button')?.id||e.target.id,time:performance.now(),trusted:e.isTrusted});},true);

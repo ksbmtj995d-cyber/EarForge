@@ -23,6 +23,7 @@ try:
    wait.until(lambda _:driver.execute_script("return arguments[0].parentElement.open",closed))
   wait.until(lambda _:node.is_displayed() and node.is_enabled());node.send_keys(Keys.ENTER)
  for idx,(name,journey,button) in enumerate(cases):
+  if os.environ.get('CONSIGNE') and name not in ('dictee','rappel'):continue
   if os.environ.get('UN_SEUL_PARCOURS') and name!=os.environ['UN_SEUL_PARCOURS']:continue
   row={'nom':name,'route':journey,'bouton':button,'isolement':mode};rows.append(row)
   try:
@@ -33,6 +34,17 @@ try:
    if mode=='partiel':driver.execute_script('localStorage.clear()');driver.refresh()
    row['arrivée']=state()
    wait.until(lambda _:driver.find_element(By.ID,'start').is_displayed())
+   if os.environ.get('CONSIGNE'):
+    launch('settings');control=wait.until(lambda _:driver.find_element(By.ID,'session-guidance-setting'))
+    closed=driver.execute_script("return arguments[0].closest('details:not([open])')?.querySelector('summary')||null",control)
+    if closed:closed.click()
+    wait.until(lambda _:control.is_enabled())
+    requested=os.environ['CONSIGNE']=='active'
+    row['consigneAvant']=control.is_selected()
+    if control.is_selected()!=requested:
+     control.click()
+    wait.until(lambda _:control.is_selected()==requested and driver.execute_script("return JSON.parse(localStorage.getItem('earforge.state.12')||'{}').settings?.sessionGuidance") is requested)
+    row['consigneAprès']=control.is_selected();launch('back')
    driver.execute_script(source)
    row['dernièreÉtape']='accueil';row['préparationsMesurées']=[]
    for control in journey:
