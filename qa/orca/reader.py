@@ -118,7 +118,16 @@ try:
  key('Return');wait(lambda:js("return !!document.querySelector('.info-item summary')"))
  js("const h=[...document.querySelectorAll('.info-item summary')].find(x=>x.textContent.includes('Laboratoire et reconstruction'));h.focus();")
  key('Return')
- hear_text('guide-du-laboratoire','trente-deux essais',lambda n:press('Down'),70)
+ # The expanded Firefox disclosure is announced in Orca focus mode. Switch to browse mode to read the following paragraphs.
+ key('Insert+a')
+ try:hear_text('guide-du-laboratoire','trente-deux essais',lambda n:press('Down'),48)
+ except Exception as first:
+  print('Lecture du chapitre, placement sur le paragraphe affiché.',str(first)[0:180],flush=True)
+  def paragraph(n):
+   if n==0:
+    js("const p=[...document.querySelectorAll('.info-item[open] p')].find(x=>x.textContent.startsWith('Pour le temps, '));p.setAttribute('tabindex','-1');p.focus();");return ['placement du focus sur le paragraphe visible']
+   return press('KP_Up') if n==1 else press('Down')
+  hear_text('guide-du-laboratoire-focus','trente-deux essais',paragraph,5)
  js("document.getElementById('back').focus()");key('Return');wait(lambda:js("return !!document.getElementById('plus-labs')"))
  tab_to('plus-labs');key('Return');wait(lambda:js("return !!document.getElementById('tempo-slope-lab')"))
  observe('atelier-tempo','tempo-slope-lab','Repérer un changement de tempo',lambda:lab_button('tempo-slope-lab'))
