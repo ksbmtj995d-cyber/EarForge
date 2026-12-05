@@ -13,6 +13,10 @@ final class GroupSpeech:XCTestCase {
         safari.descendants(matching:.button).matching(NSPredicate(format:"label BEGINSWITH[cd] %@",label)).firstMatch
     }
     @MainActor func prepareWithTouch(_ labels:[String])throws{
+        for name in ["Continue","Not Now","Start Browsing","Continuer","Plus tard"]{
+            let intro=native(name)
+            if intro.exists && intro.isHittable{intro.tap()}
+        }
         for label in labels{
             let b=native(label)
             guard b.waitForExistence(timeout:8) else{throw NSError(domain:"Écoute groupe",code:2,userInfo:[NSLocalizedDescriptionKey:"Commande absente "+label])}
