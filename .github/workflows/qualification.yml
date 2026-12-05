@@ -1,0 +1,79 @@
+name: EarForge Firefox ESR et Orca en français
+on:
+  push:
+    branches: [qualification/ecoute-orca-earforge-79]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parole:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+      options: --shm-size=1g
+    timeout-minutes: 16
+    steps:
+      - name: Installer Git et Python pour vérifier l’identité
+        run: apt-get -qq update && apt-get -qq install -y --no-install-recommends git ca-certificates python3
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: "6a1740e557091d284028010d75ef2e7c8760c61b"
+          path: application
+      - name: Vérifier le candidat et le manifeste public
+        shell: bash
+        env:
+          EXPECTED_REV: "6a1740e557091d284028010d75ef2e7c8760c61b"
+          EXPECTED_TREE: "7cd7f3246438c005bfeda4091219846d6eb08395"
+          EXPECTED_MANIFEST: "2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c"
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/application"
+          test "$(git -C application rev-parse HEAD)" = "$EXPECTED_REV"
+          test "$(git -C application rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+          echo "$EXPECTED_MANIFEST  application/INTEGRITE.json" | sha256sum -c -
+          test "$(python3 -c 'import json; print(json.load(open("application/release.json"))["version"])')" = 11.78.0
+      - name: Vérifier tous les blobs publics
+        run: python3 identity.py
+      - name: Installer le banc de lecture Linux
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get -qq update
+          apt-get -qq install -y --no-install-recommends firefox-esr firefox-esr-l10n-fr orca at-spi2-core xvfb xauth x11-utils openbox xdotool speech-dispatcher speech-dispatcher-espeak-ng espeak-ng alsa-utils dbus locales python3-pyatspi fonts-dejavu-core pulseaudio pulseaudio-utils
+          sed -i 's/^# *fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen
+          locale-gen fr_FR.UTF-8
+          useradd -m -s /bin/bash lecteur
+          mkdir -p /home/lecteur/controle
+          cp -a qa/orca /home/lecteur/banc
+          cp -a application /home/lecteur/site
+          chown -R lecteur:lecteur /home/lecteur
+          dpkg-query -W firefox-esr orca at-spi2-core espeak-ng speech-dispatcher
+      - name: Vérifier la parole et la sortie PCM
+        shell: bash
+        run: |
+          set -euo pipefail
+          su -s /bin/bash lecteur -c 'EARFORGE_SITE=/home/lecteur/site EARFORGE_ORCA_PREFIX=/ EARFORGE_FIREFOX_FR=$(find /usr -iname "langpack-fr@firefox.mozilla.org.xpi" -print -quit) bash /home/lecteur/banc/session.sh /home/lecteur/controle'
+      - name: Réunir les résultats
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p diagnostic
+          cp evidence/identity.json diagnostic/
+          cp /home/lecteur/controle/parole-*.wav diagnostic/ || true
+          if test -d /home/lecteur/controle; then
+            cp /home/lecteur/controle/result.json /home/lecteur/controle/partial.json diagnostic/ 2>/dev/null || true
+            cp -r /home/lecteur/controle/log diagnostic/ || true
+            gzip -f diagnostic/log/* 2>/dev/null || true
+          fi
+          sha256sum application/INTEGRITE.json > diagnostic/candidat.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discours-orca-firefox
+          path: diagnostic
+          retention-days: 7
