@@ -112,6 +112,15 @@ try:
   state=js("const b=document.getElementById('"+ident+"'),g=b.closest('details');if(!g||g.open)return true;g.querySelector('summary').focus();return false")
   if not state:key('Return')
   wait(lambda:js("return !!document.getElementById('"+ident+"')?.getClientRects().length"));return tab_to(ident)
+ # Open the manual and read its own paragraph using Orca browse cursor movement.
+ js("document.getElementById('back').focus()");key('Return');wait(lambda:js("return !!document.getElementById('plus-guide')"))
+ observe('guide-du-menu','plus-guide','Guide',lambda:tab_to('plus-guide'))
+ key('Return');wait(lambda:js("return !!document.querySelector('.info-item summary')"))
+ js("const h=[...document.querySelectorAll('.info-item summary')].find(x=>x.textContent.includes('Laboratoire et reconstruction'));h.focus();")
+ key('Return')
+ hear_text('guide-du-laboratoire','trente-deux essais',lambda n:press('Down'),70)
+ js("document.getElementById('back').focus()");key('Return');wait(lambda:js("return !!document.getElementById('plus-labs')"))
+ tab_to('plus-labs');key('Return');wait(lambda:js("return !!document.getElementById('tempo-slope-lab')"))
  observe('atelier-tempo','tempo-slope-lab','Repérer un changement de tempo',lambda:lab_button('tempo-slope-lab'))
  observe('titre-tempo','H1','Repérer un changement de tempo',lambda:press('Return'))
  hear_text('nombre-essais-guide','Trente-deux essais',lambda n:press('Down'),30)
@@ -121,7 +130,9 @@ try:
  key('Return');wait(lambda:js("return !!document.getElementById('lab-start')"))
  tab_to('lab-start');key('Return');wait(lambda:js("return !!document.getElementById('lab-listen')"))
  tab_to('lab-listen');key('Return')
- wait(lambda:js("return document.querySelector('#free-recall-input')?.disabled === false"),25)
+ try:wait(lambda:js("return document.querySelector('#free-recall-input')?.disabled === false"),30)
+ except Exception:
+  print('État du son',js("return document.getElementById('app').innerText"),flush=True);raise
  # Re-enter the editable field from the neighbouring validation command to hear its label and format.
  tab_to('free-recall-submit')
  observe('saisie-rappel','free-recall-input','Votre réponse',lambda:press('Shift+Tab'))
@@ -130,6 +141,7 @@ try:
  assert active()=='free-recall-input'
  (run/'result.json').write_text(json.dumps({'status':'PASS','firefox':os.environ['FIREFOX_VER'],'orca':subprocess.check_output(['/usr/bin/python3',str(Path(__file__).with_name('start.py')),'--version'],text=True).strip(),'version':json.loads((site/'release.json').read_text())['version'],'manifestSha256':manifest,'rows':rows,'input':'X11 keyboard events','speech':'Orca Speech Dispatcher output and eSpeak NG PCM during each focus change'},ensure_ascii=False,indent=2))
 finally:
+ (run/'partial.json').write_text(json.dumps({'manifestSha256':manifest,'rows':rows},ensure_ascii=False,indent=2))
  proc.terminate()
  try:proc.wait(4)
  except subprocess.TimeoutExpired:proc.kill()

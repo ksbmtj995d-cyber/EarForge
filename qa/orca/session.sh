@@ -27,6 +27,12 @@ done
 pids=()
 cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
+# A dedicated clocked sink lets Firefox advance its native Web Audio graph.
+mkdir -p "$runpath/run/pulse"
+export PULSE_SERVER="unix:$runpath/run/pulse/native"
+pulseaudio --daemonize=no --exit-idle-time=-1 --log-target=stderr -n -L "module-native-protocol-unix socket=$runpath/run/pulse/native auth-anonymous=true" -L "module-null-sink sink_name=earforge rate=48000" >"$runpath/log/pulse.log" 2>&1 & pids+=($!)
+for i in {1..50};do pactl info >"$runpath/log/pulse-info.log" 2>/dev/null && break;sleep .1;done
+pactl list short sinks >>"$runpath/log/pulse-info.log"
 dbus-daemon --config-file="$runpath/run/dbus.conf" --nofork >"$runpath/log/dbus.log" 2>&1 & pids+=($!)
 dbus-daemon --config-file="$runpath/run/atbus.conf" --nofork >"$runpath/log/atbus.log" 2>&1 & pids+=($!)
 sleep .35

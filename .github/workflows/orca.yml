@@ -20,7 +20,7 @@ jobs:
           set -euo pipefail
           export DEBIAN_FRONTEND=noninteractive
           apt-get -qq update
-          apt-get -qq install -y --no-install-recommends firefox-esr firefox-esr-l10n-fr orca at-spi2-core xvfb xauth x11-utils openbox xdotool speech-dispatcher speech-dispatcher-espeak-ng espeak-ng alsa-utils dbus locales python3-pyatspi fonts-dejavu-core
+          apt-get -qq install -y --no-install-recommends firefox-esr firefox-esr-l10n-fr orca at-spi2-core xvfb xauth x11-utils openbox xdotool speech-dispatcher speech-dispatcher-espeak-ng espeak-ng alsa-utils dbus locales python3-pyatspi fonts-dejavu-core pulseaudio pulseaudio-utils
           sed -i 's/^# *fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen
           locale-gen fr_FR.UTF-8
           useradd -m -s /bin/bash lecteur
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p diagnostic
           if test -d /home/lecteur/controle; then
-            cp /home/lecteur/controle/result.json diagnostic/ || true
+            cp /home/lecteur/controle/result.json /home/lecteur/controle/partial.json diagnostic/ 2>/dev/null || true
             cp -r /home/lecteur/controle/log diagnostic/ || true
             gzip -f diagnostic/log/* 2>/dev/null || true
           fi
