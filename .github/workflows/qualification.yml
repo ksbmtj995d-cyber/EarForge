@@ -23,11 +23,11 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: d79471886ebfb2a773ea99245079e6988d7b60f8
+          ref: 03a76556f84e7e4d1ccbb28f68605fb053080dfc
       - name: Verify source revision
         run: |
-          test "$(git -C application rev-parse HEAD)" = "d79471886ebfb2a773ea99245079e6988d7b60f8"
-          test "$(git -C application rev-parse HEAD^{tree})" = "66aa78d4501d4932a90393671680c7ca0a366988"
+          test "$(git -C application rev-parse HEAD)" = "03a76556f84e7e4d1ccbb28f68605fb053080dfc"
+          test "$(git -C application rev-parse HEAD^{tree})" = "b9488b1a116d1499af310a8e879fce83847789b4"
       - name: Prepare simulator test project
         run: |
           if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
