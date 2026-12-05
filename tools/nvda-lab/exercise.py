@@ -65,10 +65,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.78.0" or report["publicManifestSha256"] != "68ac0d904cecee6938d0f803bb529ba4fef16869525c9f439b1d3b1f0bd5ee98":
+    if report["version"] != "11.78.0" or report["publicManifestSha256"] != "c35c3d637d1ec7573187160c29f925726fa4b7c066e05393017c26498167bd90":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "84e30688e9cf2ef6b6db279a6393f2472194aab0" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "da5d45920ddb9c4bab0be067c370b75c5f7894b1" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -372,7 +372,16 @@ def run():
                 activate(page,"#stop","Arrêter")
                 page.wait_for_function("()=>document.activeElement.id==='home-title'")
                 focus_name(page,"#home-title","EarForge")
-                activate(page,"#hands","Mains libres")
+                if browser_name=="firefox":
+                    focus_name(page,"#hands","Mains libres")
+                    # After a dynamic return, browse-mode's virtual cursor can remain on a different control.
+                    # Pass the next keystroke to the same focused HTML button and record the NVDA command.
+                    send(insert,0x71)
+                    time.sleep(.4)
+                    send(enter)
+                    report["actions"].append({"action":"activate native focus after return","selector":"#hands","keys":["NVDA+F2","Enter"]})
+                else:
+                    activate(page,"#hands","Mains libres")
                 activate(page,"#go","Démarrer")
                 page.wait_for_function("()=>!!window.voixEnCours?.onerror && !!document.getElementById('stop')")
                 mark=offset()
@@ -413,7 +422,9 @@ def run():
                 probe.interrupt=True
                 threading.Thread(target=probe.serve_forever,daemon=True).start()
                 try:
-                    page.goto("http://127.0.0.1:"+str(probe.server_port)+"/EarForge/",wait_until="load")
+                    target="http://127.0.0.1:"+str(probe.server_port)+"/EarForge/"
+                    if browser_name=="firefox":page.driver.get(target)
+                    else:page.goto(target,wait_until="load")
                     page.locator("main button").wait_for()
                     page.wait_for_function("()=>document.activeElement.tagName==='H1'")
                     focus_name(page,"main h1","pas pu démarrer")
