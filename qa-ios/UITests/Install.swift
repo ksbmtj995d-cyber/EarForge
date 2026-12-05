@@ -41,35 +41,43 @@ final class Install: XCTestCase {
     @MainActor func title(_ app: XCUIApplication) -> Bool {
         named(app,.button,"Plus").waitForExistence(timeout:95)
     }
+    @MainActor func openControl(_ app: XCUIApplication, _ control: XCUIElement, _ next: XCUIElement, _ label: String) throws {
+        for _ in 0..<3 {
+            if next.exists { return }
+            try require(control.waitForExistence(timeout:12),"Control missing: "+label)
+            for _ in 0..<8 {
+                if control.isHittable && app.frame.contains(CGPoint(x:control.frame.midX,y:control.frame.midY)) { break }
+                if control.frame.midY > app.frame.midY { app.swipeUp() } else { app.swipeDown() }
+            }
+            try require(control.isHittable,"Control is off screen: "+label)
+            control.tap()
+            if next.waitForExistence(timeout:6) { return }
+        }
+        attach(label+"-transition-failure",app)
+        throw NSError(domain:"EarForge iOS verification",code:4,userInfo:[NSLocalizedDescriptionKey:"Page transition failed: "+label])
+    }
     @MainActor func openVersion(_ app: XCUIApplication, _ label: String) throws {
         let plus=named(app,.button,"Plus")
         try require(plus.waitForExistence(timeout:65),"Missing EarForge home in "+label)
-        plus.tap()
-        if label == "standalone-cold-offline" {
-            let partition=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Partition accessible")
-            try require(partition.waitForExistence(timeout:12),"Missing score reader offline")
-            for _ in 0..<7 { if partition.isHittable { break }; app.swipeUp() }
-            try require(partition.isHittable,"Cannot reach the score reader");partition.tap()
+        let guide=elements(app,.button,"label BEGINSWITH[c] %@ OR identifier ==[c] %@","Guide.")
+        try openControl(app,plus,guide,label+"-menu")
+        try openControl(app,guide,named(app,.staticText,"EarForge, chapitre par chapitre"),label+"-guide")
+        let version=named(app,.staticText,"Version 11.75.0")
+        if !version.waitForExistence(timeout:7) {
+            for _ in 0..<10 { app.swipeUp(); if version.exists { break } }
+        }
+        try require(version.exists,"Version text missing in "+label)
+        attach(label+"-version",app)
+        if label=="standalone-cold-offline" {
+            let partition=elements(app,.button,"label BEGINSWITH[c] %@ OR identifier ==[c] %@","Partition accessible.")
+            try openControl(app,named(app,.button,"Retour"),partition,label+"-menu-partition")
             let sample=named(app,.button,"Ouvrir un exemple")
-            try require(sample.waitForExistence(timeout:15),"Missing example selector");sample.tap()
-            let read=named(app,.button,"Dicter la mesure à voix haute")
-            try require(read.waitForExistence(timeout:18),"Offline score could not be decoded")
+            try openControl(app,partition,sample,label+"-lecteur")
+            try openControl(app,sample,named(app,.button,"Dicter la mesure à voix haute"),label+"-exemple")
             let measure=marked(app,"Mesure un.")
             try require(measure.waitForExistence(timeout:15),"The first transcribed measure is absent")
             attach(label+"-partition",app)
-            let back=named(app,.button,"Retour")
-            for _ in 0..<8 { if back.isHittable { break }; app.swipeDown() }
-            try require(back.isHittable,"Cannot navigate back from the offline reader");back.tap()
-            // Back returns to the file selector before it returns to Plus.
-            if named(app,.button,"Ouvrir un exemple").waitForExistence(timeout:2) { named(app,.button,"Retour").tap() }
         }
-        let guide=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Guide")
-        try require(guide.waitForExistence(timeout:8),"Missing guide")
-        for _ in 0..<7 { if guide.isHittable { break }; app.swipeUp() }; try require(guide.isHittable,"Guide is off screen"); guide.tap()
-        let version=named(app,.staticText,"Version 11.75.0")
-        if !version.exists { for _ in 0..<8 { app.swipeUp(); if version.exists { break } } }
-        try require(version.exists,"Version text missing in "+label)
-        attach(label+"-version",app)
     }
     @MainActor func tapShare() throws {
         let button=named(safari,.button,"Share")
