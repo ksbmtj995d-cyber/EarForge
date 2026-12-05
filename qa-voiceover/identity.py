@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parents[1]
 h=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 product=root/'application'
 m=product/'INTEGRITE.json'
-expected='c87e6be1d38263c3b66e5f2340144a45b82b7e0dd474d9d902ea505ba5631f6b'
+expected='9eeb869b483c10d0fd3cee9de2ac10dbb5c58d88b764f5edf9c4ebaead996020'
 assert h(m)==expected
 document=json.loads(m.read_bytes())
 assert document['release']=='11.77.0'
@@ -14,6 +14,6 @@ for item in document['files']:
 receipt={'release':document['release'],'manifest':expected,'manifestMembers':len(document['files']),'runnerCommit':os.environ.get('GITHUB_SHA'),'run':os.environ.get('GITHUB_RUN_ID')}
 receipt['productCommit']=subprocess.check_output(['git','-C',str(product),'rev-parse','HEAD'],text=True).strip()
 receipt['tree']=subprocess.check_output(['git','-C',str(product),'rev-parse','HEAD^{tree}'],text=True).strip()
-assert receipt['productCommit']=='fe680e13ef887a16eabd68e82a44311af00cf15d' and receipt['tree']=='9e25183a1f6fdb7bca98026396b44b5abec5423b'
+assert receipt['productCommit']=='5e3689c5bc31afeedaa510772167679c8e0f1f0b' and receipt['tree']=='a20a12b9d9c93e7db9b0464957d51a4b7e78622d'
 (root/'qa-voiceover/results/identity.json').write_text(json.dumps(receipt,indent=2))
 print(receipt)
