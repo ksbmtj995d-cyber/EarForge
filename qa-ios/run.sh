@@ -74,7 +74,7 @@ finish() {
 }
 trap finish EXIT
 for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done
-xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/ >qa-ios/results/prewarm.log 2>&1 &
+# The test opens the product exactly once through its control server.
 (cd qa-ios && xcodegen generate)
 xcodebuild -project qa-ios/EarForgeInstall.xcodeproj -scheme EarForgeInstall -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO -resultBundlePath qa-ios/results/Install.xcresult test CODE_SIGNING_ALLOWED=NO | tee qa-ios/results/xctest.log
 python3 - <<'PY'

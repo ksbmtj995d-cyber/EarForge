@@ -87,7 +87,7 @@ class Control(http.server.BaseHTTPRequestHandler):
         route=urllib.parse.urlsplit(self.path).path
         if route=='/open':
             with (results/'simctl-open.log').open('ab') as output:
-                subprocess.Popen(['xcrun','simctl','openurl',os.environ['SIM_ID'],'https://127.0.0.1:8765/EarForge/'],stdout=output,stderr=output)
+                subprocess.run(['xcrun','simctl','openurl',os.environ['SIM_ID'],'https://127.0.0.1:8765/EarForge/'],stdout=output,stderr=output,check=True,timeout=45)
             response='opened'
         elif route=='/stop':
             if not stopped:

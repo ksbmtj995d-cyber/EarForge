@@ -143,7 +143,11 @@ final class Install: XCTestCase {
         }
         for _ in 0..<5 {
             if let icon=visible() {
-                attach("home-screen-icon",spring);icon.tap()
+                let frame = icon.frame
+                guard !frame.isEmpty else { continue }
+                attach("home-screen-icon",spring)
+                let front = spring.coordinate(withNormalizedOffset:CGVector(dx:0,dy:0))
+                front.withOffset(CGVector(dx:frame.midX,dy:frame.midY)).tap()
                 try require(web.wait(for:.runningForeground,timeout:25),"Icon did not launch the standalone Web.app")
                 let processView=web.descendants(matching:.any).matching(NSPredicate(format:"identifier CONTAINS %@", "WebViewProcessID=")).firstMatch
                 try require(processView.waitForExistence(timeout:45),"SpringBoard did not open an identified Web.app content process")
