@@ -40,14 +40,30 @@ async function main(){
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await page.waitForTimeout(200);assert.ok(identifier);
   await page.close();assert.equal(await probe.evaluate(()=>Notification.permission),'granted');assert.equal(await probe.evaluate(()=>navigator.serviceWorker.controller),null);
   stamp('aucune_fenetre_controlee',{openEarForgeWindows:0,permission:'granted'});
+  await probe.evaluate(()=>{
+   window.qualificationEvents=[];window.qualificationChannel=new BroadcastChannel('earforge-qualification');
+   window.qualificationChannel.onmessage=e=>window.qualificationEvents.push(e.data);
+  });
+  const listener=context.serviceWorkers().find(w=>w.url()===q.app+'sw.js');
+  if(listener)await listener.evaluate(()=>{
+   const channel=new BroadcastChannel('earforge-qualification');
+   self.addEventListener('push',e=>channel.postMessage({event:'push',trusted:e.isTrusted,bytes:e.data?.arrayBuffer().byteLength}));
+   self.addEventListener('unhandledrejection',e=>channel.postMessage({event:'rejection',error:String(e.reason)}));
+  });
   const pt=decrypt(),payload=JSON.parse(pt);assert.equal(payload.web_push,8030);assert.equal(payload.notification.navigate,q.app);assert.ok(payload.notification.body);
   stamp('dechiffrement_independant',{clearBytes:pt.length,clearSHA256:sha(pt),vapid:true});
   await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId:identifier,data:pt.toString('utf8')});stamp('dispatch_push_reel',{registrationId:identifier});
-  const observed=await probe.waitForFunction(async scope=>{
-   const reg=await navigator.serviceWorker.getRegistration(scope),matches=await reg.getNotifications({tag:'earforge-session'});if(matches.length!==1)return null;
-   const n=matches[0];return {interface:n instanceof Notification,title:n.title,body:n.body,lang:n.lang,dir:n.dir,tag:n.tag,icon:n.icon,scope:reg.scope,url:n.data.url,silent:n.silent};
-  },q.app,{timeout:18000,polling:30});
-  const n=await observed.jsonValue();await observed.dispose();
+  let n=null;const deadline=Date.now()+18000;
+  while(!n&&Date.now()<deadline){
+   n=await probe.evaluate(async scope=>{
+    const reg=await navigator.serviceWorker.getRegistration(scope),matches=await reg.getNotifications({tag:'earforge-session'});if(matches.length!==1)return null;
+    const n=matches[0];return {interface:n instanceof Notification,title:n.title,body:n.body,lang:n.lang,dir:n.dir,tag:n.tag,icon:n.icon,scope:reg.scope,url:n.data.url,silent:n.silent};
+   },q.app);
+   if(!n)await probe.waitForTimeout(50);
+  }
+  const receivedEvents=await probe.evaluate(()=>window.qualificationEvents||[]);
+  stamp('evenements_observes',{events:receivedEvents});
+  assert.ok(n,'Aucune notification persistante après 18 secondes');
   assert.ok(n.interface);assert.equal(n.title,payload.notification.title);assert.equal(n.body,payload.notification.body);assert.equal(n.url,q.app);assert.equal(n.scope,q.app);assert.equal(n.tag,'earforge-session');assert.equal(n.icon,new URL('icon-192.png',q.app).href);assert.equal(n.lang,'fr');assert.equal(n.dir,'ltr');stamp('notification_persistante_observee',n);
   let activated=false;
   const osFile=path.join(process.env.RUNNER_TEMP,'notifications-os.json');
