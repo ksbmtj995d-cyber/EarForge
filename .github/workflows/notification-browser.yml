@@ -1,28 +1,42 @@
-name: EarForge — bibliothèques Chromium de qualification
+name: EarForge — réception et activation de notification
 on:
   push:
     branches: [qualification/notification-chromium-earforge-78]
 permissions:
   contents: read
 jobs:
-  deps:
+  notification:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Obtenir les trois bibliothèques et leurs notices auprès de Debian
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: banc
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: application
+          ref: 'da5d45920ddb9c4bab0be067c370b75c5f7894b1'
+          persist-credentials: false
+      - name: Préparer le navigateur de bureau et son bus de notifications
+        working-directory: banc
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.0
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y xvfb xauth dbus-x11 python3-dbus python3-gi
+      - name: Déchiffrer les octets transmis, déclencher le service worker et vérifier la notification persistante
+        working-directory: banc
         shell: bash
         run: |
-          set -euo pipefail
-          docker run --rm -v "$PWD:/exchange" debian:bookworm-slim bash -euc '
-            mkdir /download && cd /download
-            apt-get -qq update
-            apt-get download libflac12 libopenh264-7 libdav1d6
-            mkdir /release
-            for f in *.deb; do dpkg-deb -x "$f" /release; done
-            tar -czf /exchange/librairies.tar.gz -C /release usr
+          dbus-run-session -- xvfb-run -a bash -euc '
+            /usr/bin/python3 bureau.py &
+            pid=$!
+            trap "kill $pid || true" EXIT
+            node lire-notification.cjs ../application
           '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
-          name: earforge-qualification-librairies
-          path: librairies.tar.gz
-          retention-days: 1
+          name: notification-chromium
+          path: banc/notification-result.json
+          retention-days: 7
