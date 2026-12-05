@@ -1,7 +1,7 @@
 name: EarForge Android installation and offline launcher
 on:
   push:
-    branches: [qualification/android-earforge-75]
+    branches: [qualification/android-earforge-76]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
           python3 - <<'PY'
           import json, os, re
           c = json.load(open('harness/qa-android/candidate.json'))
-          assert re.fullmatch('[0-9a-f]{40}', c['commit']) and re.fullmatch('[0-9a-f]{64}', c['manifest']) and c['version']=='11.75.0'
+          assert re.fullmatch('[0-9a-f]{40}', c['commit']) and re.fullmatch('[0-9a-f]{64}', c['manifest']) and c['version']=='11.76.0'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('commit='+c['commit'],file=f)
           PY
       - uses: actions/checkout@v4
@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C application rev-parse HEAD)" = "2fd3146eb64d1aa6c6bd70717da2a4c9fa568b4b"
-          test "$(git -C application rev-parse HEAD^{tree})" = "f3c6e93bbc2a89d58ea865fb98651be6c128b32a"
+          test "$(git -C application rev-parse HEAD)" = "bd22492490c6a3be0dc8564dda54387542de7f8c"
+          test "$(git -C application rev-parse HEAD^{tree})" = "7d917013b430d222f6eec905e0309c18251ca06c"
           mkdir -p results
           test "$(git -C application rev-parse HEAD)" = "${{ steps.product.outputs.commit }}"
           git -C harness rev-parse HEAD >results/harness-commit.txt
@@ -83,7 +83,7 @@ jobs:
           output = Path('results/report.json')
           if output.exists():
               data = json.loads(output.read_bytes())
-              fields = ('status','candidate','image','sdk','chrome','launcherPackage','launcherKind','newPackages','originStopped','online','cold','offlineScore','reason','finished')
+              fields = ('status','candidate','image','sdk','chrome','launcherPackage','launcherKind','newPackages','originStopped','online','cold','offlineScore','offlineAccompaniment','reason','finished')
               print('EARFORGE_ANDROID_RESULT '+json.dumps({k:data.get(k) for k in fields}, ensure_ascii=True, separators=(',',':')))
               print('EARFORGE_ANDROID_REPORT_SHA256 '+hashlib.sha256(output.read_bytes()).hexdigest())
           else:
@@ -92,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: earforge-11-75-android-pwa
+          name: earforge-11-76-android-pwa
           path: results/
           if-no-files-found: error

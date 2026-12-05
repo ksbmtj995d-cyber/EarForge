@@ -217,6 +217,9 @@ try:
         receipt['launcherKind']='ANDROID_PINNED_SHORTCUT'
     else:receipt['launcherKind']='LAUNCHER_ENTRY_KIND_UNDETERMINED'
     report_ui('offline-app')
+    key=state('accompaniment').get('accompaniment',{})
+    check(key.get('count')==12 and key.get('label')=='do dièse' and 'do dièse mineur' in key.get('summary',''),'Échec de choix de tonique sur Android hors connexion : '+str(key))
+    receipt['offlineAccompaniment']=key
     text=state('score').get('dictation','').lower()
     check(all(word in text for word in ('marimba','ensemble, do quatre','charleston fermé','huit frappes en croches')) and 'canal' not in text,'Échec de dictée MIDI depuis le cache Android : '+text[:600])
     receipt['offlineScore']={'format':'MIDI','attacks':11,'transcript':text}

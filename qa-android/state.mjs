@@ -34,6 +34,20 @@ const expression = `(async () => {
       status.originReachable = true;
     } catch { status.originReachable = false; }
   }
+  if (${JSON.stringify(stage)} === 'accompaniment') {
+    const waitFor=async selector=>{for(let i=0;i<100;i++){const x=document.querySelector(selector);if(x)return x;await new Promise(r=>setTimeout(r,40));}throw Error('Missing control '+selector);};
+    document.querySelector('#plus').click();
+    (await waitFor('#plus-accompaniment')).click();
+    const tonic=await waitFor('#accompaniment-tonic');
+    const mode=document.querySelector('#accompaniment-mode');
+    mode.value='minor';mode.dispatchEvent(new Event('change',{bubbles:true}));
+    tonic.value='61';tonic.dispatchEvent(new Event('change',{bubbles:true}));
+    document.querySelector('#accompaniment-generate').click();
+    status.accompaniment={count:tonic.options.length,label:tonic.selectedOptions[0].textContent,summary:document.querySelector('#accompaniment-summary').textContent};
+    document.querySelector('#accompaniment-back').click();
+    (await waitFor('#back')).click();
+    await waitFor('#plus');
+  }
   if (${JSON.stringify(stage)} === 'score') {
     const waitFor=async selector=>{for(let i=0;i<100;i++){const x=document.querySelector(selector);if(x)return x;await new Promise(r=>setTimeout(r,40));}throw Error('Missing control '+selector);};
     document.querySelector('#plus').click();
