@@ -1,7 +1,7 @@
 name: EarForge macOS VoiceOver
 on:
   push:
-    branches: ['qualification/voiceover-earforge-76']
+    branches: ['qualification/voiceover-earforge-77']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: bd22492490c6a3be0dc8564dda54387542de7f8c
+          ref: fe680e13ef887a16eabd68e82a44311af00cf15d
       - uses: actions/setup-node@v7
         with:
           node-version: 24

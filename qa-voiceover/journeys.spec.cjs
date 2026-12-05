@@ -40,7 +40,7 @@ for (const [name,route] of Object.entries(routes)){
    };
    try{
      await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
-     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.76.0');
+     state.app=await page.evaluate(()=>EarForgeRelease.version);assert.equal(state.app,'11.77.0');
      try{state.macOS=execFileSync('sw_vers',{encoding:'utf8'}).trim();state.readerVersion=voiceOver.version;}catch{}
      step('Application loaded');
      for(const selector of route.enter){await page.locator(selector).click();step('Open route using the native page control',{selector});}
@@ -108,7 +108,7 @@ test('reader-only singing journey', async ({page,voiceOver,browser})=>{
   }
   try{
     await page.goto(origin);await page.locator('#start').waitFor({timeout:50000});
-    assert.equal(await page.evaluate(()=>EarForgeRelease.version),'11.76.0');
+    assert.equal(await page.evaluate(()=>EarForgeRelease.version),'11.77.0');
     await voiceOver.navigateToWebContent();
     record('VO entered web content',await voiceOver.lastSpokenPhrase());
     await activate(/^Plus\b.*(?:button|bouton)/i,'#plus-vocal');
