@@ -63,10 +63,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.73.0" or report["publicManifestSha256"] != "13f9bb0189d86df6220b94baf1d5ff5023c1194e592403279aa83ca27430d4a3":
+    if report["version"] != "11.75.0" or report["publicManifestSha256"] != "2e91b599471a636e4dc4d60e01ab10fa6caad3d0b38986e673db35fd801e6874":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "6545c490eb8a8a93ace75a3560f2ca175e837570" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "3bf70e82bf93626f6f2b799f2955b77124ec90b1" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -287,6 +287,22 @@ def run():
                 report["nativeStatus"]=page.locator("#score-status").inner_text()
                 report["scoreUnit"]={"first":first[:110],"next":second[:110],"text":passage[:200],"htmlLang":page.locator("html").get_attribute("lang")}
                 assert report["scoreUnit"]["htmlLang"]=="fr"
+            def lecture_midi():
+                import base64
+                page.goto(home_url,wait_until="load")
+                activate(page,"#plus","Plus")
+                activate(page,"#plus-score","Partition accessible")
+                file_input=page.locator("#score-fichier-musicxml")
+                file_input.set_input_files({"name":"Etude de timbres.mid","mimeType":"audio/midi","buffer":base64.b64decode("TVRoZAAAAAYAAAABABhNVHJrAAAAXwDADACQPEYAkEBGAJBDRgCZKkYDiSoACZkqRgOJKgAJgDwAAIBAAACAQwAAmSpGA4kqAAmZKkYDiSoACZkqRgOJKgAJmSpGA4kqAAmZKkYDiSoACZkqRgOJKgAJ/y8A")})
+                page.locator("#score-reader-page").wait_for(state="visible")
+                text=page.locator("#score-transcript").inner_text()
+                low=folded(text)
+                assert all(folded(s) in low for s in ["marimba","ensemble, do quatre","charleston fermé","huit frappes en croches"])
+                assert "canal" not in low and "voix un" not in low
+                focus_name(page,"#score-transcript","Dictée de la mesure")
+                read_lines("timbre du MIDI polyphonique","marimba")
+                read_lines("motif de percussion du MIDI","charleston")
+                report["publicMidi"]={"bars":1,"attacks":11,"transcript":text}
             def midi_retour():
                 page.goto(home_url, wait_until="load")
                 page.locator("#plus").wait_for()
@@ -337,7 +353,7 @@ def run():
                 hear("récupération après interruption de voix",mark,"Testez la voix",mode="NVDA status announcement")
                 focus_name(page,"h1","Mains libres")
                 report["mainsLibres"]={"stopFocus":"home-title","voiceFailureFocus":"H1","webSpeechHeld":True}
-            for name,journey in [("unités de dictée de partition",score_units),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres)]:
+            for name,journey in [("unités de dictée de partition",score_units),("timbres et rythme MIDI",lecture_midi),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres)]:
                 try:
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
@@ -357,7 +373,7 @@ def run():
         out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
         for check in report["speechCheckpoints"]:
             print("NVDA-CHECK " + json.dumps({k: check[k] for k in ("stage","mode","expected","matched")}, ensure_ascii=True))
-        print("NVDA-SCOPE " + json.dumps({k: report[k] for k in ("identity","version","publicManifestSha256","catalogJourneysCompleted","choiceTrialsCompleted","freeRecallTrialsCompleted","midi","focusDuringPlayback") if k in report}, ensure_ascii=True))
+        print("NVDA-SCOPE " + json.dumps({k: report[k] for k in ("identity","version","publicManifestSha256","testedCommit","journeys","publicMidi","noAudioDeviceLogged","synthesizersLoaded") if k in report}, ensure_ascii=True))
         print(json.dumps({"status": report["status"], "version": report["version"],
                           "speechChecks": len(report["speechCheckpoints"]),
                           "failure": report.get("failure")}, ensure_ascii=True))
