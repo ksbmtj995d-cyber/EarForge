@@ -95,6 +95,51 @@ final class Install: XCTestCase {
         }
         throw NSError(domain:"EarForge iOS verification",code:2,userInfo:[NSLocalizedDescriptionKey:"Missing native Share action"])
     }
+    @MainActor func installFromSafari() async throws {
+        let actions = safari.collectionViews["activityCollectionView"]
+        let install = named(safari,.cell,"Add to Home Screen")
+        let confirm = named(safari,.button,"Add")
+        for attempt in 1...3 {
+            if !actions.exists { try tapShare() }
+            try require(actions.waitForExistence(timeout:25),"Share action list did not load")
+            try require(named(safari,.cell,"Copy").waitForExistence(timeout:20),"Native actions did not finish loading")
+            for _ in 0..<8 {
+                let area = actions.frame.insetBy(dx:4,dy:20)
+                if install.exists && install.isHittable && area.contains(CGPoint(x:install.frame.midX,y:install.frame.midY)) { break }
+                let start = actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.85))
+                let end = actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.15))
+                start.press(forDuration:0.15,thenDragTo:end)
+            }
+            try require(install.isHittable,"Missing Add to Home Screen action")
+            var previous = install.frame
+            var stationary = 0
+            for _ in 0..<18 {
+                try await Task.sleep(nanoseconds:250_000_000)
+                let current = install.frame
+                stationary = abs(current.midY-previous.midY) < 1 ? stationary+1 : 0
+                previous = current
+                if stationary >= 3 { break }
+            }
+            attach("share-sheet-\(attempt)",safari)
+            install.coordinate(withNormalizedOffset:CGVector(dx:0.42,dy:0.50)).tap()
+            if confirm.waitForExistence(timeout:18) {
+                let standalone = named(safari,.switch,"Open as Web App")
+                if standalone.exists && standalone.value as? String == "0" { standalone.tap() }
+                attach("add-to-home-screen",safari)
+                confirm.tap()
+                return
+            }
+            attach("missing-confirmation-\(attempt)",safari)
+            XCUIDevice.shared.press(.home)
+            _ = spring.wait(for:.runningForeground,timeout:10)
+            let installed = spring.descendants(matching:.icon).matching(NSPredicate(format:"label BEGINSWITH[c] %@", "EarForge")).firstMatch
+            if installed.waitForExistence(timeout:5) { return }
+            safari.activate()
+            try require(safari.wait(for:.runningForeground,timeout:10),"Could not reopen Safari for installation")
+        }
+        throw NSError(domain:"EarForge iOS verification",code:5,userInfo:[NSLocalizedDescriptionKey:"Add to Home Screen produced neither a confirmation nor an installed icon"])
+    }
+
     @MainActor func launchIcon() throws {
         XCUIDevice.shared.press(.home)
         _ = spring.wait(for:.runningForeground,timeout:8)
@@ -128,26 +173,7 @@ final class Install: XCTestCase {
         let ready=title(safari)
         attach("safari-at-product",safari)
         try require(ready,"Candidate failed to boot in Safari")
-        try tapShare()
-        let actions=safari.collectionViews["activityCollectionView"]
-        try require(actions.waitForExistence(timeout:25),"Share action list did not load")
-        let copy=named(safari,.cell,"Copy")
-        try require(copy.waitForExistence(timeout:20),"Native sharing actions did not finish loading")
-        let install=named(safari,.cell,"Add to Home Screen")
-        for _ in 0..<7 {
-            if install.exists && install.isHittable { break }
-            let start=actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.85))
-            let end=actions.coordinate(withNormalizedOffset:CGVector(dx:0.58,dy:0.15))
-            start.press(forDuration:0.1,thenDragTo:end)
-        }
-        attach("share-sheet",safari)
-        try require(install.exists && install.isHittable,"Share sheet has no Add to Home Screen action")
-        install.tap()
-        let standalone = named(safari,.switch,"Open as Web App")
-        if standalone.waitForExistence(timeout:3) && standalone.value as? String == "0" { standalone.tap() }
-        let addButton=named(safari,.button,"Add")
-        attach("add-to-home-screen",safari)
-        try require(addButton.waitForExistence(timeout:8),"Missing Add confirmation");addButton.tap()
+        try await installFromSafari()
         try launchIcon()
         try openVersion(web,"installed-online")
         // Some iOS versions give the installed web app storage separate from Safari.
