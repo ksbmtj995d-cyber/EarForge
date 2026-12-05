@@ -180,7 +180,14 @@ def run():
             page.wait_for_timeout(120)
             active = page.evaluate("() => document.activeElement?.id || document.activeElement?.tagName || ''")
             visited.append(("Shift+Tab" if relation == "backward" else "Tab", active))
+            if browser_name=="firefox" and len(visited)==3 and active=="A" and page.evaluate("()=>document.activeElement.matches('a.skip-link')"):
+                send(enter)
+                report["actions"].append({"action":"activate the native skip-to-content link"})
             if len(visited) > 12 and len(set(visited[-12:])) == 1:
+                mark=offset()
+                send(insert,tab)
+                time.sleep(1)
+                report["navigationFailure"]={"focus":active,"window":foreground(),"documentFocused":page.evaluate("()=>document.hasFocus()"),"spoken":spoken_since(mark)}
                 break
         raise AssertionError(f"Could not reach {selector} using Tab or Shift+Tab. Last controls {visited[-20:]}")
 
@@ -210,9 +217,9 @@ def run():
     try:
         with sync_playwright() as pw:
             if browser_name == "firefox":
-                context = pw.firefox.launch_persistent_context(
-                    str(base / "firefox-profile"),headless=False,locale="fr-FR",
-                    firefox_user_prefs={"accessibility.force_disabled":-1,"browser.translations.enable":False})
+                from firefox_native import Firefox
+                browser=page=Firefox(report)
+                report["browserDistribution"]="Installed Mozilla Firefox via geckodriver"
             else:
                 edge_profile = base / "edge-profile"
                 (edge_profile / "Default").mkdir(parents=True)
@@ -223,16 +230,17 @@ def run():
                 context = pw.chromium.launch_persistent_context(
                     str(edge_profile), channel="msedge", headless=False, locale="fr-FR",
                     args=["--lang=fr-FR", "--force-renderer-accessibility", "--disable-features=Translate,msEdgeTranslate"])
-            browser = context.browser
-            page = context.pages[0] if context.pages else context.new_page()
-            page.set_default_timeout(15000)
+                browser = context.browser
+                page = context.pages[0] if context.pages else context.new_page()
+                page.set_default_timeout(15000)
             report["browserVersion"] = browser.version
             report["diagnostics"] = {"consoleErrors":[],"pageErrors":[],"requestFailures":[],"httpErrors":[]}
             diagnostic = report["diagnostics"]
-            page.on("console", lambda line: diagnostic["consoleErrors"].append(line.text) if line.type=="error" else None)
-            page.on("pageerror", lambda error: diagnostic["pageErrors"].append(str(error)))
-            page.on("requestfailed", lambda request: diagnostic["requestFailures"].append({"url":request.url,"reason":request.failure}))
-            page.on("response", lambda reply: diagnostic["httpErrors"].append({"url":reply.url,"status":reply.status}) if reply.status>=400 else None)
+            if browser_name=="edge":
+                page.on("console", lambda line: diagnostic["consoleErrors"].append(line.text) if line.type=="error" else None)
+                page.on("pageerror", lambda error: diagnostic["pageErrors"].append(str(error)))
+                page.on("requestfailed", lambda request: diagnostic["requestFailures"].append({"url":request.url,"reason":request.failure}))
+                page.on("response", lambda reply: diagnostic["httpErrors"].append({"url":reply.url,"status":reply.status}) if reply.status>=400 else None)
             url = f"http://127.0.0.1:{server.server_port}/EarForge/"
             page.goto(url, wait_until="load")
             page.bring_to_front()
