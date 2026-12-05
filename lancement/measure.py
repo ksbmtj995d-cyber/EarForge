@@ -12,7 +12,9 @@ try:
  driver=webdriver.Safari();wait=WebDriverWait(driver,25)
  def launch(id):
   node=wait.until(lambda _:driver.find_element(By.ID,id));closed=driver.execute_script("return arguments[0].closest('details:not([open])')?.querySelector('summary')||null",node)
-  if closed:closed.send_keys(Keys.ENTER)
+  if closed:
+   closed.click()
+   wait.until(lambda _:driver.execute_script("return arguments[0].parentElement.open",closed))
   wait.until(lambda _:node.is_displayed() and node.is_enabled());node.send_keys(Keys.ENTER)
  for name,journey,button in cases:
   row={'nom':name,'route':journey,'bouton':button};rows.append(row)
@@ -21,7 +23,10 @@ try:
    driver.execute_script('localStorage.clear()');driver.refresh()
    wait.until(lambda _:driver.find_element(By.ID,'start').is_displayed())
    driver.execute_script(source)
-   for control in journey:launch(control)
+   row['dernièreÉtape']='accueil';row['préparationsMesurées']=[]
+   for control in journey:
+    row['dernièreÉtape']=control;launch(control);row['préparationsMesurées'].append(control)
+   row['dernièreÉtape']=button
    node=wait.until(lambda _:driver.find_element(By.ID,button))
    row['enabledAtEntry']=node.is_enabled();row['ariaDisabledAtEntry']=node.get_attribute('aria-disabled')
    if name=='accompagnement' and (not node.is_enabled() or node.get_attribute('aria-disabled')=='true'):
