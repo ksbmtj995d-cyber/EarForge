@@ -34,6 +34,17 @@ const expression = `(async () => {
       status.originReachable = true;
     } catch { status.originReachable = false; }
   }
+  if (${JSON.stringify(stage)} === 'score') {
+    const waitFor=async selector=>{for(let i=0;i<100;i++){const x=document.querySelector(selector);if(x)return x;await new Promise(r=>setTimeout(r,40));}throw Error('Missing control '+selector);};
+    document.querySelector('#plus').click();
+    (await waitFor('#plus-score')).click();
+    const input=await waitFor('#score-fichier-musicxml');
+    const data=new DataTransfer();
+    const bytes=Uint8Array.from(atob('TVRoZAAAAAYAAAABABhNVHJrAAAAXwDADACQPEYAkEBGAJBDRgCZKkYDiSoACZkqRgOJKgAJgDwAAIBAAACAQwAAmSpGA4kqAAmZKkYDiSoACZkqRgOJKgAJmSpGA4kqAAmZKkYDiSoACZkqRgOJKgAJ/y8A'),ch=>ch.charCodeAt(0));
+    data.items.add(new File([bytes],'Etude de timbres.mid',{type:'audio/midi'}));
+    input.files=data.files;await input.onchange();
+    status.dictation=document.querySelector('#score-transcript').innerText;
+  }
   return status;
 })()`;
 async function invoke(ws, id, method, params) {

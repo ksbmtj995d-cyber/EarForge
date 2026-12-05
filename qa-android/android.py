@@ -216,7 +216,11 @@ try:
     elif not webapks and receipt['pinnedBefore']!=receipt['pinnedAfter'] and 'EarForge' in receipt['pinnedAfter']:
         receipt['launcherKind']='ANDROID_PINNED_SHORTCUT'
     else:receipt['launcherKind']='LAUNCHER_ENTRY_KIND_UNDETERMINED'
-    report_ui('offline-app');receipt['status']='PASS';save()
+    report_ui('offline-app')
+    text=state('score').get('dictation','').lower()
+    check(all(word in text for word in ('marimba','ensemble, do quatre','charleston fermé','huit frappes en croches')) and 'canal' not in text,'Échec de dictée MIDI depuis le cache Android : '+text[:600])
+    receipt['offlineScore']={'format':'MIDI','attacks':11,'transcript':text}
+    report_ui('offline-score');receipt['status']='PASS';save()
 except Exception as exc:
     receipt['reason']=str(exc)
     try:report_ui('last-visible-state')
