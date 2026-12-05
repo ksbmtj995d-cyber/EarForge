@@ -1,0 +1,90 @@
+name: EarForge — navigateur Linux de qualification des notifications
+on:
+  push:
+    branches: [qualification/notification-chromium-earforge-78]
+permissions:
+  contents: read
+jobs:
+  navigateur:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Obtenir Chromium et ses notices auprès de Debian Bookworm
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          docker run --rm -v "$PWD:/exchange" debian:bookworm-slim bash -euc '
+            mkdir /download && cd /download
+            apt-get -qq update
+            apt-get download chromium chromium-common
+            mkdir /release
+            for f in *.deb; do dpkg-deb -x "$f" /release; dpkg-deb -f "$f" Package Version Architecture >>/exchange/parts/version.txt; done
+            tar -czf /exchange/chrome.tar.gz -C /release usr/lib/chromium usr/share/doc/chromium usr/share/doc/chromium-common
+          '
+          sha256sum chrome.tar.gz > parts/sha256.txt
+          split -b 28M --numeric-suffixes=1 --suffix-length=2 chrome.tar.gz parts/browser-
+          ls -lh parts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-01
+          path: parts/browser-01
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-02
+          path: parts/browser-02
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-03
+          path: parts/browser-03
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-04
+          path: parts/browser-04
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-05
+          path: parts/browser-05
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-06
+          path: parts/browser-06
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-07
+          path: parts/browser-07
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-08
+          path: parts/browser-08
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrome-component-metadata
+          path: parts/*.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
