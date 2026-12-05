@@ -9,15 +9,16 @@ PY
 )"
 xcrun simctl boot "$SIM_ID" || true
 xcrun simctl bootstatus "$SIM_ID" -b
+exec > >(tee -a evidence/preparation.log) 2>&1
+set -x
 for domain in com.apple.mobilesafari com.apple.WebKit.WebContent; do
-  xcrun simctl spawn "$SIM_ID" defaults write "$domain" AllowRemoteAutomation -bool true
+  xcrun simctl spawn "$SIM_ID" defaults write "$domain" AllowRemoteAutomation -bool true || true
 done
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitDeveloperExtras -bool true
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitWebInspectorEnabled -bool true
-xcrun simctl spawn "$SIM_ID" defaults write com.apple.webinspectord RemoteAutomationEnabled -bool true
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitDeveloperExtras -bool true || true
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.mobilesafari WebKitWebInspectorEnabled -bool true || true
+xcrun simctl spawn "$SIM_ID" defaults write com.apple.webinspectord RemoteAutomationEnabled -bool true || true
 open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$SIM_ID" || true
 xcrun simctl launch "$SIM_ID" com.apple.mobilesafari || true
-xcrun simctl openurl "$SIM_ID" about:blank
 sudo safaridriver --enable || true
 safaridriver -p 4444 > evidence/safaridriver.log 2>&1 &
 driverpid=$!
