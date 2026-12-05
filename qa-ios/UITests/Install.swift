@@ -147,7 +147,8 @@ final class Install: XCTestCase {
                 try require(web.wait(for:.runningForeground,timeout:25),"Icon did not launch the standalone Web.app")
                 let processView=web.descendants(matching:.any).matching(NSPredicate(format:"identifier CONTAINS %@", "WebViewProcessID=")).firstMatch
                 try require(processView.waitForExistence(timeout:45),"SpringBoard did not open an identified Web.app content process")
-                try require(named(web,.button,"Plus").waitForExistence(timeout:65),"Installed Web.app did not show the EarForge menu")
+                attach("installed-process-at-launch",web)
+                try require(web.buttons["Plus"].waitForExistence(timeout:65),"Installed Web.app did not show the EarForge menu")
                 try require(web.state == .runningForeground,"Web.app lost the foreground before opening the menu")
                 return
             }
@@ -168,6 +169,8 @@ final class Install: XCTestCase {
         attach("safari-at-product",safari)
         try require(ready,"Candidate failed to boot in Safari")
         try await installFromSafari()
+        // Begin the standalone visit from SpringBoard after closing the installer tab.
+        safari.terminate()
         try launchIcon()
         attach("installed-online-home",web)
         // Some iOS versions give the installed web app storage separate from Safari.
