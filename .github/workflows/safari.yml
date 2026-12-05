@@ -23,11 +23,11 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: fe680e13ef887a16eabd68e82a44311af00cf15d
+          ref: 5e3689c5bc31afeedaa510772167679c8e0f1f0b
       - name: Verify source revision
         run: |
-          test "$(git -C application rev-parse HEAD)" = "fe680e13ef887a16eabd68e82a44311af00cf15d"
-          test "$(git -C application rev-parse HEAD^{tree})" = "9e25183a1f6fdb7bca98026396b44b5abec5423b"
+          test "$(git -C application rev-parse HEAD)" = "5e3689c5bc31afeedaa510772167679c8e0f1f0b"
+          test "$(git -C application rev-parse HEAD^{tree})" = "a20a12b9d9c93e7db9b0464957d51a4b7e78622d"
       - name: Prepare simulator test project
         run: |
           if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
@@ -67,7 +67,7 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: fe680e13ef887a16eabd68e82a44311af00cf15d
+          ref: 5e3689c5bc31afeedaa510772167679c8e0f1f0b
       - name: Exercise the sealed public build in native desktop Safari
         run: |
           mkdir -p qa-safari/results

@@ -18,7 +18,7 @@ PRODUCT=ROOT/'application'
 RESULT=ROOT/'qa-safari/results'
 RESULT.mkdir(exist_ok=True)
 RECEIPT=RESULT/'safari-macos.json'
-MANIFEST_SHA='c87e6be1d38263c3b66e5f2340144a45b82b7e0dd474d9d902ea505ba5631f6b'
+MANIFEST_SHA='9eeb869b483c10d0fd3cee9de2ac10dbb5c58d88b764f5edf9c4ebaead996020'
 VERSION='11.77.0'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -54,7 +54,7 @@ try:
         assert path.stat().st_size==item['bytes'] and digest(path)==item['sha256'],item['path']
     result['productCommit']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD'],text=True).strip()
     result['tree']=subprocess.check_output(['git','-C',str(PRODUCT),'rev-parse','HEAD^{tree}'],text=True).strip()
-    assert result['productCommit']=='fe680e13ef887a16eabd68e82a44311af00cf15d' and result['tree']=='9e25183a1f6fdb7bca98026396b44b5abec5423b'
+    assert result['productCommit']=='5e3689c5bc31afeedaa510772167679c8e0f1f0b' and result['tree']=='a20a12b9d9c93e7db9b0464957d51a4b7e78622d'
     result['manifestSHA256']=MANIFEST_SHA
     result['macOS']=subprocess.check_output(['sw_vers'],text=True)
     handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(PRODUCT))
