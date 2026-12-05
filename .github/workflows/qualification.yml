@@ -1,0 +1,30 @@
+name: EarForge — énoncés natifs VoiceOver iOS
+on:
+  push:
+    branches: [qualification/ecoute-iosrapide-earforge-79]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: application
+          ref: d79471886ebfb2a773ea99245079e6988d7b60f8
+      - name: Verify public bytes and SDK
+        run: |
+          python3 identity.py
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+      - name: Lire les sorties de XCUIVoiceOverService
+        run: bash ios/run.sh
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: discours-controle-partition-iphone
+          path: evidence/
