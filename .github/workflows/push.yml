@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           path: application
-          ref: '050cf7a28faef4e4d18df03bac99ac7e7491b7f0'
+          ref: 'c54cb43f0bd9cd910318a03c788a684272e3a01d'
           persist-credentials: false
       - name: Préparer le navigateur de bureau et son bus de notifications
         working-directory: banc
