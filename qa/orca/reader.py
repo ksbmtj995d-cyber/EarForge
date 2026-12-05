@@ -111,10 +111,16 @@ try:
    snapshot('début du document',lambda:key('ctrl+Home'))
    for i in range(13):snapshot('ligne suivante '+str(i+1),lambda:key('Down'))
    pos=pcm.stat().st_size if pcm.exists() else 0
-   snapshot('placement du focus sur le contrôle',lambda:pathTo(id))
-   check=snapshot('nom du contrôle au focus',lambda:key('KP_Enter'))
-   time.sleep(1.2)
-   row['positive']=utterances.matches(word,row['observations'][-2]['history']+check['history'])
+   def focus_with_keys():
+    pathTo(id);key('Shift+Tab');key('Tab')
+    if active()!=id:tab_to(id)
+    time.sleep(.9)
+   check=snapshot('nom du contrôle au focus',focus_with_keys)
+   row['positive']=active()==id and utterances.matches(word,check['history'])
+   if not row['positive']:
+    check=snapshot('répétition par retour au focus',lambda:(key('Shift+Tab'),key('Tab'),time.sleep(1.3)))
+    row['positive']=active()==id and utterances.matches(word,check['history'])
+   time.sleep(.5)
    with pcm.open('rb') as f:f.seek(pos);data=f.read()
    import wave
    file=run/('parole-'+name+'.wav');samples=array.array('h');samples.frombytes(data[:len(data)//2*2])
