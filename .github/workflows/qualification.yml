@@ -1,0 +1,31 @@
+name: EarForge — PCM de lancement dans Safari macOS
+on:
+  push:
+    branches: [qualification/ecoute-rappel-earforge-79]
+permissions:
+  contents: read
+jobs:
+  musique:
+    env: {UN_SEUL_PARCOURS: rappel}
+    runs-on: macos-26
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v7
+        with:
+          path: application
+          persist-credentials: false
+          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
+      - run: |
+          python3 identity.py
+          sw_vers | tee evidence/macos.txt
+          sudo safaridriver --enable
+          python3 -m venv "${RUNNER_TEMP}/controle"
+          "${RUNNER_TEMP}/controle/bin/pip" install selenium==4.35.0
+          "${RUNNER_TEMP}/controle/bin/python" lancement/measure.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rappel-safari-macos
+          path: evidence
