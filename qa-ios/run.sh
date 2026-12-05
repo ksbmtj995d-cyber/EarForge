@@ -90,7 +90,7 @@ for f in (lib/'Library/WebClips').glob('*.webclip/Info.plist'):
  try: raw=plistlib.loads(f.read_bytes())
  except Exception: continue
  if '8765/EarForge/' in str(raw):clips.append({k:v for k,v in raw.items() if k in ['Title','URL','FullScreen','WebClipStatusBarStyle','ApplicationName','PageURL','IsAppBound']})
-report={'status':'PASS','identity':json.loads((p/'identity.json').read_bytes()),'simulator':json.loads((p/'simulator.json').read_bytes()),'tests':result,'productOriginClosed':True,'clipRecords':clips,'scope':'Simulator iPhone. Native Safari share sheet and SpringBoard icon. System Web.app opened twice; exact version read online and after Web.app termination and product origin shutdown. No general cellular, Wi-Fi, physical iPhone, VoiceOver, or optional piano bank certification.'}
+report={'status':'PASS','identity':json.loads((p/'identity.json').read_bytes()),'simulator':json.loads((p/'simulator.json').read_bytes()),'tests':result,'productOriginClosed':True,'clipRecords':clips,'scope':'Simulator iPhone. Native Safari share sheet and SpringBoard icon. System Web.app opened twice; home observed online; exact version read in the Guide after Web.app termination, product origin shutdown and a new SpringBoard launch. No general cellular, Wi-Fi, physical iPhone, VoiceOver, or optional piano bank certification.'}
 (p/'verification.json').write_text(json.dumps(report,indent=2))
 print('EARFORGE_IOS_RESULT '+json.dumps({k:report[k] for k in ('status','identity','simulator','productOriginClosed','clipRecords','scope')},separators=(',',':')))
 PY

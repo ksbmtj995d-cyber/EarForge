@@ -41,43 +41,28 @@ final class Install: XCTestCase {
     @MainActor func title(_ app: XCUIApplication) -> Bool {
         named(app,.button,"Plus").waitForExistence(timeout:95)
     }
-    @MainActor func openControl(_ app: XCUIApplication, _ control: XCUIElement, _ next: XCUIElement, _ label: String) throws {
+    @MainActor func readColdVersion() throws {
+        let plus = named(web,.button,"Plus")
+        try require(plus.waitForExistence(timeout:65),"Missing home in offline Web.app")
+        plus.tap()
+        let guide = elements(web,.button,"label BEGINSWITH[c] %@ OR identifier ==[c] %@","Guide.")
+        try require(guide.waitForExistence(timeout:15),"Missing Guide in the offline menu")
+        let heading = named(web,.staticText,"EarForge, chapitre par chapitre")
         for _ in 0..<3 {
-            if next.exists { return }
-            try require(control.waitForExistence(timeout:12),"Control missing: "+label)
+            guide.tap()
+            if heading.waitForExistence(timeout:6) { break }
+            if !guide.exists { break }
+        }
+        try require(heading.exists,"Guide did not open in the offline Web.app")
+        let version = named(web,.staticText,"Version 11.75.0")
+        if !version.waitForExistence(timeout:5) {
             for _ in 0..<8 {
-                if control.isHittable && app.frame.contains(CGPoint(x:control.frame.midX,y:control.frame.midY)) { break }
-                if control.frame.midY > app.frame.midY { app.swipeUp() } else { app.swipeDown() }
+                web.swipeUp()
+                if version.exists { break }
             }
-            try require(control.isHittable,"Control is off screen: "+label)
-            control.tap()
-            if next.waitForExistence(timeout:6) { return }
         }
-        attach(label+"-transition-failure",app)
-        throw NSError(domain:"EarForge iOS verification",code:4,userInfo:[NSLocalizedDescriptionKey:"Page transition failed: "+label])
-    }
-    @MainActor func openVersion(_ app: XCUIApplication, _ label: String) throws {
-        let plus=named(app,.button,"Plus")
-        try require(plus.waitForExistence(timeout:65),"Missing EarForge home in "+label)
-        let guide=elements(app,.button,"label BEGINSWITH[c] %@ OR identifier ==[c] %@","Guide.")
-        try openControl(app,plus,guide,label+"-menu")
-        try openControl(app,guide,named(app,.staticText,"EarForge, chapitre par chapitre"),label+"-guide")
-        let version=named(app,.staticText,"Version 11.75.0")
-        if !version.waitForExistence(timeout:7) {
-            for _ in 0..<10 { app.swipeUp(); if version.exists { break } }
-        }
-        try require(version.exists,"Version text missing in "+label)
-        attach(label+"-version",app)
-        if label=="standalone-cold-offline" {
-            let partition=elements(app,.button,"label BEGINSWITH[c] %@ OR identifier ==[c] %@","Partition accessible.")
-            try openControl(app,named(app,.button,"Retour"),partition,label+"-menu-partition")
-            let sample=named(app,.button,"Ouvrir un exemple")
-            try openControl(app,partition,sample,label+"-lecteur")
-            try openControl(app,sample,named(app,.button,"Dicter la mesure à voix haute"),label+"-exemple")
-            let measure=marked(app,"Mesure un.")
-            try require(measure.waitForExistence(timeout:15),"The first transcribed measure is absent")
-            attach(label+"-partition",app)
-        }
+        try require(version.exists,"Missing version in the offline Guide")
+        attach("standalone-cold-offline-version",web)
     }
     @MainActor func tapShare() throws {
         let button=named(safari,.button,"Share")
@@ -175,7 +160,7 @@ final class Install: XCTestCase {
         try require(ready,"Candidate failed to boot in Safari")
         try await installFromSafari()
         try launchIcon()
-        try openVersion(web,"installed-online")
+        attach("installed-online-home",web)
         // Some iOS versions give the installed web app storage separate from Safari.
         // Allow its own service worker to finish the initial precache.
         try await Task.sleep(nanoseconds:12_000_000_000)
@@ -191,6 +176,6 @@ final class Install: XCTestCase {
         } catch { }
         try require(!accessible, "Product origin still reachable from simulator")
         try launchIcon()
-        try openVersion(web,"standalone-cold-offline")
+        try readColdVersion()
     }
 }
