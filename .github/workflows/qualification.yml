@@ -17,7 +17,7 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: e2ab06b4e404a98534d01c96ec173c975d74e4fa
+          ref: d79471886ebfb2a773ea99245079e6988d7b60f8
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -53,7 +53,7 @@ jobs:
         browser: [firefox, edge]
     env:
       EARFORGE_NVDA_BROWSER: ${{ matrix.browser }}
-      EARFORGE_CANDIDATE: 'e2ab06b4e404a98534d01c96ec173c975d74e4fa'
+      EARFORGE_CANDIDATE: 'd79471886ebfb2a773ea99245079e6988d7b60f8'
     runs-on: windows-2025
     timeout-minutes: 22
     steps:
@@ -69,8 +69,8 @@ jobs:
       - name: Verify Git tree
         shell: bash
         run: |
-          test "$(git -C application rev-parse HEAD)" = "e2ab06b4e404a98534d01c96ec173c975d74e4fa"
-          test "$(git -C application rev-parse HEAD^{tree})" = "977dcf5c6a78512db01900e5a1e43d22aecfa7b4"
+          test "$(git -C application rev-parse HEAD)" = "d79471886ebfb2a773ea99245079e6988d7b60f8"
+          test "$(git -C application rev-parse HEAD^{tree})" = "66aa78d4501d4932a90393671680c7ca0a366988"
       - name: Verify all public Git blobs
         shell: bash
         run: |
