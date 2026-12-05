@@ -1,0 +1,38 @@
+name: Mesure audio publique EarForge sur macOS
+on:
+  push:
+    branches: [qualification/audio-loopback-earforge-78]
+permissions:
+  contents: read
+jobs:
+  boucle:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: product
+          ref: da5d45920ddb9c4bab0be067c370b75c5f7894b1
+          persist-credentials: false
+      - name: Vérifier la révision puis mesurer la restitution et la capture
+        env:
+          EARFORGE_EXPECTED_MANIFEST: c35c3d637d1ec7573187160c29f925726fa4b7c066e05393017c26498167bd90
+          CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+        run: |
+          set -eu
+          test "$(git -C product rev-parse HEAD)" = "da5d45920ddb9c4bab0be067c370b75c5f7894b1"
+          test "$(git -C product rev-parse 'HEAD^{tree}')" = "e7025399965eccbb56f394f57d3dc501d12c475b"
+          npm install --prefix "$RUNNER_TEMP/driver" --no-fund --no-audit --ignore-scripts playwright-core@1.62.1
+          mkdir -p mesure
+          export EARFORGE_PROJECT_ROOT="$PWD/product" EARFORGE_PUBLIC="$PWD/product" EARFORGE_AUDIO_OUT="$PWD/mesure" NODE_PATH="$RUNNER_TEMP/driver/node_modules"
+          node qa/mesurer.cjs
+          python3 qa/resumer.py mesure
+          node -e 'const fs=require("node:fs");fs.writeFileSync("mesure/identity.json",JSON.stringify({run:process.env.GITHUB_RUN_ID,qaCommit:process.env.GITHUB_SHA,productCommit:"da5d45920ddb9c4bab0be067c370b75c5f7894b1",tree:"e7025399965eccbb56f394f57d3dc501d12c475b",manifest:"c35c3d637d1ec7573187160c29f925726fa4b7c066e05393017c26498167bd90"}))'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: mesure-acoustique-mac
+          path: mesure
