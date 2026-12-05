@@ -158,6 +158,7 @@ def run():
             time.sleep(.15)
 
     def tab_to(page, selector):
+        page.locator(selector).wait_for(state="attached")
         visited = []
         for _ in range(100):
             relation = page.evaluate("""s => {
@@ -406,7 +407,7 @@ def run():
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
                 except Exception:
-                    report["journeys"].append({"name":name,"status":"FAIL","error":traceback.format_exc()})
+                    report["journeys"].append({"name":name,"status":"FAIL","error":traceback.format_exc(),"active":page.evaluate("()=>document.activeElement.id"),"screen":page.locator("main").inner_text()[:1200]})
             speech=log.read_text(encoding="utf-8",errors="replace")
             report["synthesizersLoaded"]=re.findall(r"Loaded synthDriver (\w+)",speech)
             report["noAudioDeviceLogged"]="there may be no audio devices" in speech.lower()

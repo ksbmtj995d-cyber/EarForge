@@ -26,6 +26,7 @@ class Locator:
     def is_visible(self):
         return self.node().is_displayed()
     def set_input_files(self,fixture):
+        self.wait_for(state="attached")
         p=Path(os.environ['RUNNER_TEMP'])/fixture['name']
         p.write_bytes(fixture['buffer'])
         self.node().send_keys(str(p))
