@@ -1,0 +1,92 @@
+"""Immutable candidate on localhost. The separate control port closes the origin socket."""
+import hashlib
+import http.server
+import json
+import os
+import pathlib
+import socket
+import ssl
+import subprocess
+import threading
+import time
+import urllib.parse
+
+harness=pathlib.Path.cwd()
+root=harness/'application'
+results=harness/'qa-ios/results'
+results.mkdir(parents=True, exist_ok=True)
+manifest=json.loads((root/'INTEGRITE.json').read_bytes())
+assert manifest['release']=='11.78.0'
+assert hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest()=='2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c'
+entries={i['path']:i for i in manifest['files']}
+for rel,item in entries.items():
+    data=(root/rel).read_bytes()
+    assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],rel
+identity={'tree':'7cd7f3246438c005bfeda4091219846d6eb08395','productCommit':'6a1740e557091d284028010d75ef2e7c8760c61b','version':manifest['release'],'files':len(entries),'manifestSHA256':hashlib.sha256((root/'INTEGRITE.json').read_bytes()).hexdigest(),'qaCommit':os.environ.get('GITHUB_SHA')}
+(results/'identity.json').write_text(json.dumps(identity,indent=2))
+requests=[]
+mutex=threading.Lock()
+stopped=False
+
+class Product(http.server.BaseHTTPRequestHandler):
+    protocol_version='HTTP/1.1'
+    def do_GET(self):
+        url=urllib.parse.urlsplit(self.path).path
+        if not url.startswith('/EarForge/'):
+            self.send_error(404);return
+        rel=urllib.parse.unquote(url[len('/EarForge/'):]) or 'index.html'
+        if rel not in entries and rel!='INTEGRITE.json':
+            self.send_error(404);return
+        data=(root/rel).read_bytes()
+        suffix=pathlib.Path(rel).suffix
+        types={'.js':'application/javascript','.mjs':'application/javascript','.html':'text/html;charset=utf-8','.webmanifest':'application/manifest+json','.css':'text/css','.json':'application/json','.png':'image/png'}
+        self.send_response(200);self.send_header('Content-Type',types.get(suffix,'application/octet-stream'))
+        self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.end_headers()
+        with mutex:
+            requests.append(rel)
+            with (results/'requests.jsonl').open('a') as log: log.write(json.dumps({'time':time.time(),'port':self.server.server_port,'file':rel})+'\n')
+        self.wfile.write(data)
+    def log_message(self,*args):pass
+
+class Origin(http.server.ThreadingHTTPServer):
+    daemon_threads=True
+    request_queue_size=64
+origin=Origin(('127.0.0.1',8765),Product)
+tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls_path=pathlib.Path(os.environ['TEST_TLS_DIR'])
+tls.load_cert_chain(tls_path/'leaf.pem',tls_path/'leaf.key')
+origin.socket=tls.wrap_socket(origin.socket,server_side=True,do_handshake_on_connect=False)
+threading.Thread(target=origin.serve_forever,daemon=True).start()
+class Control(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        global stopped
+        route=urllib.parse.urlsplit(self.path).path
+        if route.startswith('/sample-'):
+            label=route.removeprefix('/sample-')
+            assert label in ('initial','before-nav','home','progress','home-again','reload','reopened'),label
+            import qastorage
+            qastorage.capture(pathlib.Path.home()/'Library/Developer/CoreSimulator/Devices'/os.environ['SIM_ID']/'data',results,label)
+            response='sampled'
+        elif route in ('/open','/offline'):
+            launch='https://127.0.0.1:8765/EarForge/'
+            if route=='/offline':launch+='?safari-cold=75'
+            with (results/'simctl-open.log').open('ab') as output:
+                subprocess.run(['xcrun','simctl','openurl',os.environ['SIM_ID'],launch],stdout=output,stderr=output,check=True,timeout=35)
+            response='opened'
+        elif route=='/stop':
+            if not stopped:
+                origin.shutdown();origin.server_close();stopped=True
+            try:
+                with socket.create_connection(('127.0.0.1',8765),timeout=2):
+                    raise RuntimeError('Origin still listening')
+            except ConnectionRefusedError:
+                pass
+            with mutex: (results/'origin-stopped.json').write_text(json.dumps({'at':time.time(),'originClosed':True,'distinctFiles':sorted(set(requests))},indent=2))
+            response='stopped'
+        elif route=='/receipts':
+            with mutex: response=json.dumps({'stopped':stopped,'files':len(set(requests))})
+        else:
+            self.send_error(404);return
+        data=response.encode();self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+    def log_message(self,*args):pass
+http.server.ThreadingHTTPServer(('127.0.0.1',8766),Control).serve_forever()

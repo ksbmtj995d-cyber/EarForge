@@ -1,0 +1,38 @@
+name: Persistance Safari iPad par gestes XCTest
+on:
+  push:
+    branches: [qualification/persistance-tactile-earforge-78]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipad:
+    runs-on: macos-15
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: application
+          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
+          persist-credentials: false
+      - name: Installer les outils du simulateur
+        run: |
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          test "$(git -C application rev-parse HEAD^{tree})" = '7cd7f3246438c005bfeda4091219846d6eb08395'
+      - name: Toucher les contrôles au moyen de XCTest
+        run: bash qa-ios/run.sh
+      - name: Exporter les arbres natifs
+        if: always()
+        run: |
+          if [[ -e qa-ios/results/Install.xcresult ]]; then xcrun xcresulttool export attachments --path qa-ios/results/Install.xcresult --output-path qa-ios/results/attachments || true; fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ipad-tactile
+          path: |
+            qa-ios/results/
+            !qa-ios/results/Install.xcresult/**
+            !qa-ios/results/Install.xcresult
