@@ -45,10 +45,28 @@ final class Install: XCTestCase {
         let plus=named(app,.button,"Plus")
         try require(plus.waitForExistence(timeout:65),"Missing EarForge home in "+label)
         plus.tap()
-        let guide=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Guide.")
+        if label == "standalone-cold-offline" {
+            let partition=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Partition accessible")
+            try require(partition.waitForExistence(timeout:12),"Missing score reader offline")
+            for _ in 0..<7 { if partition.isHittable { break }; app.swipeUp() }
+            try require(partition.isHittable,"Cannot reach the score reader");partition.tap()
+            let sample=named(app,.button,"Ouvrir un exemple")
+            try require(sample.waitForExistence(timeout:15),"Missing example selector");sample.tap()
+            let read=named(app,.button,"Dicter la mesure à voix haute")
+            try require(read.waitForExistence(timeout:18),"Offline score could not be decoded")
+            let measure=marked(app,"Mesure un.")
+            try require(measure.waitForExistence(timeout:15),"The first transcribed measure is absent")
+            attach(label+"-partition",app)
+            let back=named(app,.button,"Retour")
+            for _ in 0..<8 { if back.isHittable { break }; app.swipeDown() }
+            try require(back.isHittable,"Cannot navigate back from the offline reader");back.tap()
+            // Back returns to the file selector before it returns to Plus.
+            if named(app,.button,"Ouvrir un exemple").waitForExistence(timeout:2) { named(app,.button,"Retour").tap() }
+        }
+        let guide=elements(app,.button,"label CONTAINS[c] %@ OR identifier ==[c] %@","Guide")
         try require(guide.waitForExistence(timeout:8),"Missing guide")
         for _ in 0..<7 { if guide.isHittable { break }; app.swipeUp() }; try require(guide.isHittable,"Guide is off screen"); guide.tap()
-        let version=named(app,.staticText,"Version 11.73.0")
+        let version=named(app,.staticText,"Version 11.75.0")
         if !version.exists { for _ in 0..<8 { app.swipeUp(); if version.exists { break } } }
         try require(version.exists,"Version text missing in "+label)
         attach(label+"-version",app)

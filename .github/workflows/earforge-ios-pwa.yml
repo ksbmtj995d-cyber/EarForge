@@ -1,7 +1,7 @@
 name: EarForge iPhone installation
 on:
   push:
-    branches: [qualification/ios-earforge-73]
+    branches: [qualification/ios-earforge-75]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,11 +23,11 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: 6545c490eb8a8a93ace75a3560f2ca175e837570
+          ref: 3bf70e82bf93626f6f2b799f2955b77124ec90b1
       - name: Verify source revision
         run: |
-          test "$(git -C application rev-parse HEAD)" = "6545c490eb8a8a93ace75a3560f2ca175e837570"
-          test "$(git -C application rev-parse HEAD^{tree})" = "cd0d99f39e1fcd1582e331d320acef51701c7c2a"
+          test "$(git -C application rev-parse HEAD)" = "3bf70e82bf93626f6f2b799f2955b77124ec90b1"
+          test "$(git -C application rev-parse HEAD^{tree})" = "a3285987544529139d7b57c00fe2be799c4dc33f"
       - name: Prepare simulator test project
         run: |
           if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
