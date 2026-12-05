@@ -36,7 +36,7 @@
     if(source.byteLength!==item.sourceBytes||await digest(source)!==item.sourceSha256)throw new Error('Intégrité source invalide : '+name);
     return new TextDecoder('utf-8',{fatal:true}).decode(source);
   }
-const notation={"file":"payload/scoreGuitarReader.a77620d561d07a7a24a62aa7824572f714d8b96dcc2b748407d6d4792e73965c.bin","sha256":"a77620d561d07a7a24a62aa7824572f714d8b96dcc2b748407d6d4792e73965c","bytes":81466,"sourceSha256":"6558d56268e7712a5ab7d5af62171e0bd2c565877349e63481a900a66e031bcf","sourceBytes":382002};
+const notation={"file":"payload/scoreGuitarReader.0605aea821dfdd222f57d2ed357614f282de6106a879e87b83945dd99269ad74.bin","sha256":"0605aea821dfdd222f57d2ed357614f282de6106a879e87b83945dd99269ad74","bytes":79496,"sourceSha256":"599966bcee836da7e5d9d48af17223be9bb6314691dcd995542d3d7f3fb56122","sourceBytes":375226};
 const source = await verifiedText(notation,"Guitar Pro");
 const url = URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
 let reader;
