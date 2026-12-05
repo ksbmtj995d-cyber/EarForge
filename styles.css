@@ -32,8 +32,6 @@
 }
 
 html{scroll-padding-block:1rem}
-.skip-link{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:1000;transform:translateY(-180%);padding:12px 18px;min-height:48px;box-sizing:border-box;background:var(--surface-raised);color:var(--text);border:2px solid var(--accent-2);border-radius:12px;font-weight:700}
-.skip-link:focus{transform:none;outline:3px solid var(--accent-2);outline-offset:3px}
 .microphone-panel{margin-block:1rem;text-align:start}
 .microphone-panel .form-grid{gap:12px}
 .microphone-panel label{display:block;font-weight:600;margin-block-end:8px}
@@ -577,9 +575,9 @@ html[data-visual-route^="lab"] .lab-tool{border-bottom:4px solid color-mix(in sr
 @media(max-width:560px){html[data-visual-route^="rhythm"] .card,html[data-visual-route^="vocal"] .card{border-left-width:2px;border-top-width:2px}}
 @media(forced-colors:active){html[data-visual-route^="rhythm"] .action-card,html[data-visual-route^="rhythm"] .card,html[data-visual-route^="vocal"] .action-card,html[data-visual-route^="vocal"] .card,html[data-visual-route^="lab"] .lab-tool{border-color:CanvasText}}
 
-.score-control{display:flex;flex-direction:column;gap:.4rem;margin-block:1rem}.score-control label{font-weight:600}.score-control select,.score-control input{max-width:100%;padding:.6rem;font:inherit}.score-buttons{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.score-buttons button{min-height:44px;padding:.65rem 1rem;font:inherit}#score-transcript{white-space:normal;line-height:1.7;overflow-wrap:anywhere}.score-screen fieldset{border:1px solid currentColor;border-radius:12px;min-width:0;padding:1rem}.score-screen button{cursor:pointer}#score-transcript[hidden]{display:none}
+.score-control{display:flex;flex-direction:column;gap:.4rem;margin-block:1rem}.score-control label{font-weight:600}.score-control select,.score-control input{max-width:100%;padding:.6rem;font:inherit}.score-buttons{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:1rem}.score-buttons button{min-height:44px;padding:.65rem 1rem;font:inherit}#score-transcript{white-space:normal;line-height:1.7;overflow-wrap:anywhere}.score-screen .score-block{border:1px solid currentColor;border-radius:12px;min-width:0;padding:1rem}.score-screen button{cursor:pointer}#score-transcript[hidden]{display:none}
 
-.production-screen label{display:flex;flex-direction:column;gap:.4rem;margin-block:.6rem}.production-screen input[type="text"]{box-sizing:border-box;width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--text);background:var(--surface-soft)}.production-screen fieldset{margin-block:1rem}.production-screen details{margin-block:1rem}.production-screen p{overflow-wrap:anywhere}
+.production-screen label{display:flex;flex-direction:column;gap:.4rem;margin-block:.6rem}.production-screen input[type="text"]{box-sizing:border-box;width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;color:var(--text);background:var(--surface-soft)}.production-block{margin-block:1rem;padding:1rem;border:1px solid var(--line);border-radius:12px}.production-screen details{margin-block:1rem}.production-screen p{overflow-wrap:anywhere}
 
 .score-screen{max-width:920px;margin-inline:auto}
 .score-screen [hidden]{display:none!important}
@@ -595,7 +593,7 @@ html[data-visual-route^="lab"] .lab-tool{border-bottom:4px solid color-mix(in sr
 .score-transcript{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);line-height:1.65;overflow-wrap:anywhere}
 .score-settings,.score-reserves{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .score-settings summary,.score-reserves summary{cursor:pointer;min-height:28px;font-weight:700}
-.score-settings fieldset{display:grid;gap:14px;margin-top:16px;min-width:0}
+.score-settings .score-block{display:grid;gap:14px;margin-top:16px;min-width:0}
 .score-screen .back,.production-screen .back{font-style:normal;transform:none;font-family:var(--sans,system-ui);min-width:48px;min-height:48px}
 @media(max-width:440px){.score-buttons>button{flex-basis:100%}.score-main-controls,.score-transcript{padding:13px}}
 
