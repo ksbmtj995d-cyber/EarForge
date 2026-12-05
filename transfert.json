@@ -1,25 +1,25 @@
 {
   "candidate": {
-    "commit": "2348c6fb43df5f8d291db843378ea39be6c0aebb",
-    "tree": "4ae62ab9b4fdeec9e680042779e22a21246d29cd",
+    "commit": "61871e848c99f288e738bc02f086d24b0976dbf5",
+    "tree": "b64a4c5e4eca28f6dfad5244c7933b335acb8bc6",
     "parent": "5e3689c5bc31afeedaa510772167679c8e0f1f0b",
-    "manifest": "99d7e843ef2e50d18c7d737f24e5c7e7139273c4e1d4dd9c2504f7986f041d21"
+    "manifest": "328d469af116d35642289e157f219a8b7ec705d9a9ceac0c56e8ef9f91ab2bee"
   },
-  "app": "http://127.0.0.1:34481/EarForge/",
+  "app": "http://127.0.0.1:40565/EarForge/",
   "destination": "https://fcm.googleapis.com",
   "qaReceiver": {
-    "private": "8u4YUzvlBLPy0WHRntsyXWaab6fFhue9OoAdiFyRhoc",
-    "auth": "aLbyv2sjHCHKPp400G1RZg",
-    "public": "BApBHf51-TD-4MySFnh2squYg7Nkehcpwktghd6bXE6uQSqLvg0IYAYUTSK3Ti1U875QfsImcMA5CWro6RWkXNw"
+    "private": "OPEjSy0IHwVDTQKfWXPkMD2RcvWkoUSrxqzs-bUeRc8",
+    "auth": "22f0S8FRa-fqaKFw0zO1Vg",
+    "public": "BBp9HpGtNI6i2VftcvnoTavjlx5r3PzTVmcPoGYiLL_jb5vL2bDgnKaihvhd6ejBWuRKvI6VO6PGLvvyeJXpm98"
   },
   "vapidPublic": {
-    "x": "I0jJATCrH9U8i8HPLyon-B8-srhGBs5-n22kK3lrZ-U",
-    "y": "7bpfMV9S9Qnb5doCwgJSRX8iW9amD1g6tS65VenCG-U"
+    "x": "COZkbU2HywPQE52Towyw8h-JH66vkhykHsyODgnusPw",
+    "y": "3mC6SydqDbnrTJpzcZJUxiosEZ4BIg7ICBkjavxKUOw"
   },
   "packet": {
-    "bytes": "LjwMVWHeGWwlbxXE5YUigAAAEABBBBOnB7B77jMJWPcDZ9PdwMwDnHaKV8WKJF2X8HdoSIGKpf0XiVTK8PBu3jodkiCkcjxh4gVNH+w8KeasESM8cGRtBx3WBX36wt1nYZ1d5bOnU5xkee2dtFwCrexyKezF1JnRN4K3wSX/t89WFkBTZASvHTKE83S9U7f1OePWw2oOMsAIa6EcIBiGu/gXI6JbXcR75xDk7W9Tm90JEaYy3B36ZMcoQAHewter44e3BotXWJ1eV3IRwrqTxwx6y87X4tT+AKlzYF7RKp6hccbtpG1WBsjS76Hc/AM1iBAuE/lFgi7uZZshupTjmw+LfPgqtTo5G6ENJCJjwouHHEK5TTFjGJ56fMWabruxUsjkVYbDVb4UUsrxhUP7Pi/oWgh6AVMJfld7k1HgKTMaVcd6N5BKIQ4Koqx+PkVbbpQWI966vVRo04WtmD2MPZw+SD90mk2zRyCMaKpmqP9YWA==",
-    "sha256": "a92873292a0903e831e2b53e705f7128ce1b8c092545ba477405972e6c572bab",
-    "vapid": "vapid t=eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJodHRwczovL2ZjbS5nb29nbGVhcGlzLmNvbSIsImV4cCI6MTc5NjUyMjMxNCwic3ViIjoibWFpbHRvOmxhYkBleGFtcGxlLnRlc3QifQ.17dEsYoSvRoajzzF8JgePi_5_BlnJch9nzQYLtHfCLfxu36DsH44IX9S40TMvFsIcA1wS9eF849WxvswtX1mvw, k=BCNIyQEwqx_VPIvBzy8qJ_gfPrK4RgbOfp9tpCt5a2fl7bpfMV9S9Qnb5doCwgJSRX8iW9amD1g6tS65VenCG-U",
+    "bytes": "tr02C38xTvYYtxv+V0aIXgAAEABBBPz3oNyfnnAAiOjrLN0KT+ssvasmcwoaz5OXAkuHwoU4RSDztWO3Zi2AOS2iRRuTfi+viNJmUEV6OFTW2zOE1OcVkwIn1F6O+gG/aHTR3cCv+KVhVHUfzumjqrYuyEtPTmGNmGm7j2evwgzxFlXa9TgxOITc3A8PH90dRj6It55q7lNcZxdu85U0BewRsLZsLgumpVMgWnl7WyGuIi6dlWBffvn6AHH8ARdAh1lwc+y5NW+L0HGIA0zhcqN5wVofVLD5dmCN8r4EBCOJU0LIwmL7PvsV1ubKhPmMsZoseNaoq9KWvVPwvcv+gJOngBCyTu6Ch2bN7rW8jvboEJ/n3CBqJPsw7jDmpYkvFX3l40M3DgmSdpQxk6MFZ5m0ciHl9zR0Hg8kuBY5WxbFnm8to6Q+L/Jecyi2GunGI9vRSg9Nqi8zYGnR29BVY000HQyjUXugdFbm1uKa1k+qZg==",
+    "sha256": "723dfacefb1e014c572925a0fdbd5ecf8ceea0f4a41588f0c910096621b38867",
+    "vapid": "vapid t=eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJodHRwczovL2ZjbS5nb29nbGVhcGlzLmNvbSIsImV4cCI6MTc5NjUyMzIyNywic3ViIjoibWFpbHRvOmxhYkBleGFtcGxlLnRlc3QifQ.KQXq5Pk7ebu3qNElu3kY6I6_oqX9hDsqznBw9dNXhrwBjY47bU-zC3GsEL1YUfwflxuljPTzZaJ6hYjsLfGXVA, k=BAjmZG1Nh8sD0BOdk6MMsPIfiR-ur5IcpB7Mjg4J7rD83mC6SydqDbnrTJpzcZJUxiosEZ4BIg7ICBkjavxKUOw",
     "ttl": "3599",
     "codec": "aes128gcm"
   },
@@ -34,32 +34,32 @@
   "trace": [
     {
       "stage": "rappel_eligible",
-      "utc": "2026-12-05T13:58:33.925Z",
-      "elapsedMs": 95.355
+      "utc": "2026-12-05T14:13:47.226Z",
+      "elapsedMs": 33.526
     },
     {
       "stage": "inscription_laboratoire",
-      "utc": "2026-12-05T13:58:34.044Z",
-      "elapsedMs": 214.587
+      "utc": "2026-12-05T14:13:47.325Z",
+      "elapsedMs": 132.731
     },
     {
       "stage": "emission_service",
-      "utc": "2026-12-05T13:58:34.073Z",
-      "elapsedMs": 243.254,
+      "utc": "2026-12-05T14:13:47.344Z",
+      "elapsedMs": 150.913,
       "topic": "earforge-session",
       "status": "POST"
     },
     {
       "stage": "reception_http_chiffree",
-      "utc": "2026-12-05T13:58:34.089Z",
-      "elapsedMs": 259.052,
+      "utc": "2026-12-05T14:13:47.355Z",
+      "elapsedMs": 162.258,
       "bytes": 370,
-      "sha256": "a92873292a0903e831e2b53e705f7128ce1b8c092545ba477405972e6c572bab"
+      "sha256": "723dfacefb1e014c572925a0fdbd5ecf8ceea0f4a41588f0c910096621b38867"
     },
     {
       "stage": "acquittement_service",
-      "utc": "2026-12-05T13:58:34.125Z",
-      "elapsedMs": 295.58,
+      "utc": "2026-12-05T14:13:47.367Z",
+      "elapsedMs": 173.889,
       "state": "accepted",
       "status": 201
     }
