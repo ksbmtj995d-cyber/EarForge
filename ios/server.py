@@ -10,7 +10,7 @@ class Site(SimpleHTTPRequestHandler):
  def do_GET(self):
   path=self.path.split('?')[0]
   if path=='/qa-radio.html':
-   html=(p/'application/index.html').read_bytes().replace(b'</body>',b'<script src="./qa-radio.js" defer></script></body>')
+   html=(Path(self.directory)/'index.html').read_bytes().replace(b'</body>',b'<script src="./qa-radio.js" defer></script></body>')
    return self.body(html,'text/html; charset=utf-8')
   if path=='/qa-radio.js':return self.body((p/'ios/qualification.js').read_bytes(),'text/javascript; charset=utf-8')
   return super().do_GET()
@@ -20,7 +20,7 @@ class Site(SimpleHTTPRequestHandler):
   with guard:
    events[kind].append(event);(out/('interactions-'+kind+'.json')).write_text(json.dumps(events[kind],ensure_ascii=False,indent=2))
   self.body(b'OK','text/plain')
-for port in [8765,8767]:threading.Thread(target=ThreadingHTTPServer(('127.0.0.1',port),partial(Site,directory=str(p/'application'))).serve_forever,daemon=True).start()
+for port,folder in [(8765,'ancienne'),(8767,'application')]:threading.Thread(target=ThreadingHTTPServer(('127.0.0.1',port),partial(Site,directory=str(p/folder))).serve_forever,daemon=True).start()
 class Control(BaseHTTPRequestHandler):
  def send(self,value):
   data=json.dumps(value,ensure_ascii=False).encode();self.send_response(200);self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
