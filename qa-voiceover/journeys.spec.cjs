@@ -128,8 +128,24 @@ test('VoiceOver identifies the MIDI transcription export',async({page,voiceOver,
   const proof={status:'FAIL',browser:browser.version(),reader:'Apple VoiceOver'};
   try{
     await page.goto(origin);
+    await page.locator('#start').waitFor({timeout:50000});
+    proof.route=[];
+    await page.evaluate(()=>{
+      window.scoreJourney=[];
+      for(const kind of ['keydown','click','focusin']) document.addEventListener(kind,event=>{
+        const control=event.target.closest?.('button,input,main');
+        if(control)window.scoreJourney.push({kind,id:control.id,key:event.key||null,trusted:event.isTrusted});
+      },true);
+    });
     await page.locator('#plus').click({timeout:50000});
-    await page.locator('#plus-score').click();
+    const scoreControl=page.getByRole('button',{name:/^Partition accessible/});
+    await scoreControl.focus();
+    await scoreControl.press('Enter');
+    try{
+      await page.locator('#score-open-complete').waitFor({state:'visible',timeout:20000});
+    }finally{
+      proof.route=await page.evaluate(()=>({actions:window.scoreJourney,heading:document.querySelector('main h1')?.textContent||null,active:document.activeElement?.id||null}));
+    }
     const track=Buffer.from([0,255,89,2,255,0,0,176,64,127,0,144,70,96,96,176,123,0,96,176,64,0,0,255,47,0]);
     const chunk=Buffer.alloc(8);chunk.write('MTrk');chunk.writeUInt32BE(track.length,4);
     const buffer=Buffer.concat([Buffer.from('4d54686400000006000000010060','hex'),chunk,track]);
