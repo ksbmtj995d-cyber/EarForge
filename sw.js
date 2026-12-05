@@ -1,133 +1,136 @@
 'use strict';
 const PREFIX='earforge:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PREFIX+'11.77.0-f59cf7025e06d2068e36d1534a051c0e9120f9de3115e2e251e07fefe3f1fb29';
-const ASSETS=["./.nojekyll","./LICENSE","./README.md","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./index.html","./loader.js","./manifest.webmanifest","./maskable-512.png","./payload/accompanimentView.8a9b92b659b1683f59b9b6318f1ed4c268de60ce661884eefc31668bb203e921.bin","./payload/app.b9d99e00cde8667c977fb69b3c813df336d93049abe9783a9894f59e5e646f6c.bin","./payload/audio.1639e89ed7cf21b992cb1d8f1f1b06a94f71133e67e5971c2a04098bbda034b7.bin","./payload/audioKernel.c8b6bd4ccdd816f50351e9070028627462fddd3f20f9537eff0c8ef5e135dd63.bin","./payload/audioProduction.916a7054bd63463bcfbd8e8be59b9ba7d5f27e8c8f6b020cab7a65002dd3e314.bin","./payload/catalog.1c081ace7623ab74e6524010f394ed19aa9afc9c5cdcae1b130992d81b94fc1b.bin","./payload/events.b614b40456f3212aa424ac51e96923e3bb520005ede4780c31a939394cd05474.bin","./payload/frontiers.7ce50b0a6b488bd610bbf90d835405d8b1740b063d5cd9fca427e8f48c633524.bin","./payload/instruments.a3dc2438fd1bd4722cf714798f7b9d55ddafd0fa9d48fbc3fcc1262882937eb0.bin","./payload/labs.5677de48d38a68f75a76c0df9ba4c97c0f486da476b8eb1e2ce81def06a421bf.bin","./payload/learning.5289324fbc177c72afe90ff0289c7ec469c6e362a9e31b8c9588d4cae5de2a1b.bin","./payload/midiOutput.8a1f5ca1152c1f28313a487570aa1620cc94b342c8a36c119d8fd2701880d0ed.bin","./payload/presentation.539eaf18577d6a7ab8e3f169d8236ec4b02fb906e51907dce60f2db1f58614ba.bin","./payload/probeRenderers.7e66c34b3f943cc3bb57946a3f23d8c34fc40ac55dc181415db4a72c6613f1d4.bin","./payload/production.a21c6444908b432d9d322e69b1e5905ad5711628199c55c55f1afb3d746f1de2.bin","./payload/productionView.195a11c42bbaa776d68d5089f0719f091859ecae5720138f323e6b74c3b1999b.bin","./payload/push.5c2e3d4c963151ded09749e196ac0c1bb8454fa38d009819d2271050500daff4.bin","./payload/questions.d87c8dec6234b723594bb2ac267a4becd2fb8cfe16b75708ce2d22cc447eb5a2.bin","./payload/reminders.d93b67b00b052dc053684206888d138661ca0b912a14f0f9a3b5c241c72266e5.bin","./payload/rhythmSession.832ec23598ed4f98eb152a76faf6cca51e4dbc6b70881f17bd9b81fa696cadf7.bin","./payload/scoreFormats.21588897a666015ac2af53aa5a2ac04d23be16fafab4124c117d4c3f799a59b0.bin","./payload/scoreGuitarReader.0605aea821dfdd222f57d2ed357614f282de6106a879e87b83945dd99269ad74.bin","./payload/scoreImport.91b1b39775ad3e3ccddb9ccc5f348675e05ca987e0f76b3cd4bdc54ec92680d8.bin","./payload/scoreModel.2d5cc3b24bf178130a1ce5e0c4b2e7aec1f74ba9a9c422bd193dcd139cc45e38.bin","./payload/scoreOral.edbfc53cbb3259751987082432384c2be721e9a23f2771fce649f9e65b87e425.bin","./payload/scorePlayer.42d2604befed15ede56c5112a985f30b95f0c0fc74e927bb7c51ede2a655520e.bin","./payload/scoreView.54ca03d558340c1c68c222db38c025730bb8bb172d40daa6dc23dfab2bb765d9.bin","./payload/singing.1ba3e50d2205d5955f40967e3fda0876069904379e7320f82a50c38f33805908.bin","./payload/singingCapture.5815698a5146cdfea039c6de343e795238658b4f510ca55ef85289f21fecf54a.bin","./payload/singingView.34958f5bcd942ae63061388d20f231253564a4bcd72aaad6d4eccff1e1b1b19d.bin","./payload/storage.91bb33e214b14a3076456235ba609c8ae92e9ed43010ca3a0679701d23806c05.bin","./payload/sustain.3383426a6c2dd99357d96c0f6fc008cd9a7d08f9444157865843cda87310f894.bin","./payload/timeline.9aa28fd12f0db825237dd70452b43ef427c3472430995d0676e41f7a341244ed.bin","./payload/vocal.a8c530d7eea370edb4571b485a7d4b6d27b12330f27076f27e8311a542e76a03.bin","./release.json","./score-guitar-LICENSE.txt","./score-guitar-reader.mjs","./score-guitar-worker.js","./styles.css"];
-const INTEGRITY={"./.nojekyll":"sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=","./LICENSE":"sha256-ueE1uIn3HZVBjoG8eJ6osBIXayEKHnxZILyKY8yPMkA=","./README.md":"sha256-zLNiTDt0XI4nB+2w052jjATDVZuwJJV54EeJcehn4ko=","./apple-touch-icon.png":"sha256-aIKVFOZCbLSEY2nMbQMpCKn30YI03knNBrcJqVdNkUA=","./icon-192.png":"sha256-sBHWHXr53aCSja5vF/uGulnLEY0HAkv0kcv1/+K5pH4=","./icon-512.png":"sha256-hVti6s91QOjBhbREyLpzTqoKX6V+sD4Dchc6ZCS3wSI=","./index.html":"sha256-dvUfAoEw1ihQH0ma0TebmInMpvWPlJ00QDHxx/teAGM=","./loader.js":"sha256-n2u7gK6K/vARko4sdwVVwL/r1VCZORIK8YhW/PhVPlc=","./manifest.webmanifest":"sha256-DUe9O6buZUIyPtSG8trjWRF10Xm6HBq87Jcxh5s0kXs=","./maskable-512.png":"sha256-PAKPtJ81onelrHlDai1T/E6OczmcUv6eRHU2iOZnx8s=","./release.json":"sha256-ZvZg0ltU8BZm1WeXSySm7iXHi9jnaQ/4ebqMIh7eU80=","./score-guitar-LICENSE.txt":"sha256-bKCQBq19e6IDPs/llzDJxgyl70VS4vk2Xkq9uzoNjCc=","./score-guitar-reader.mjs":"sha256-ql1VuDDrRh1NJKFJUzAPj+woyHwF2kzzUY98dTxCC1o=","./score-guitar-worker.js":"sha256-6c2x2yx3jZ4ATpOsklZh5wtt3S2lV8skTR3KvMeoxCQ=","./styles.css":"sha256-GKExq20SUN4sAHSYdOtjdYVDAaX4+UpMknir+l7y4mw="};
+const CACHE=PREFIX+'11.78.0-ee0a52f238ad7fea453b679cfdeaec4dcea337907d32488286ce582838f9ed08';
+const ASSETS=["./.nojekyll","./LICENSE","./README.md","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./index.html","./loader.js","./manifest.webmanifest","./maskable-512.png","./payload/accompanimentView.bb3aca16439408741aedbdca3d8a31bdbefef45c8452fed011ceb92d7d8861ce.bin","./payload/app.1af0468e50265fba79f2859af0c65d51fb5d4636e77e68bb7249bb8a079dd659.bin","./payload/audio.d24399500c971381e73507bce8d2c47caef8fd9cec666777cbc7e26c1ae6cb06.bin","./payload/audioKernel.536281400076f67a83ac02d65c1c54e14e3a437639a71034f770136b2f66c8cd.bin","./payload/audioProduction.d32ec5cf7df46f3db2d4214ad05b14bef547e72f81babba21ae754e24360a47b.bin","./payload/catalog.14732c0dc9c72b37e6d94a45ca4585a98029d33bad6a8f8e5ec5887fac96abaa.bin","./payload/events.15fddfc82ca4dedf822e4bcfff34c5d4e8ad798314b858989aa31df2552a1ffe.bin","./payload/frontiers.ac7cbfe4cbe2116608adac9914ffb20c7f159eaac745985e0c9bbba40bb5c649.bin","./payload/instruments.63570f3cbd15d05855cdd9921cede619ea4b8c3aec2c62255e6317274ce0c362.bin","./payload/labs.59eaedf3922725cac6f70ed31de4b3bd90f0f220c5edc553043f0cf69a7878fd.bin","./payload/learning.4f12b95b6327aa407e6f16713f27ad5c4a8359442e67e19c53a4343136a1edab.bin","./payload/midiOutput.fd4b64154745e44c2dca03e584285376d2dec867295c04a76f9bc6baeb82cd48.bin","./payload/presentation.9b815b445e0b6a3308263fc0bcc4d5e3183517e750b75b0447299a1353b69fba.bin","./payload/probeRenderers.4ab650d4a8a020fad00deb9082ac175014690d07e060791cd56b67154065e6a6.bin","./payload/production.98441604c1b706ddaa79bc77d422f1ee5d28676899a2a6fb3c45ef01cfb296bb.bin","./payload/productionView.2fe95a0172b1a334cfd6ba9f69475a76e7fd2d8c37fc51cce4189f2fe8523cbf.bin","./payload/push.b256f9f40ed903d61dd7c1870e921b89d609a87678043840348c4dbef741d7b4.bin","./payload/questions.009a18bfe0f6379b92ae3a793dd544ef1da56625842a97b606f5c45a74070a1c.bin","./payload/reminders.af44b703127dd341ede26d74673f43be1bdbfc61d7faab8c5fd3bb8e15022e56.bin","./payload/rhythmSession.23ea48d7596b08dddf9ec676902f4ceb4de84424ee64dc56afea92e4c63e70e0.bin","./payload/scoreFormats.0b3404f3de32d525ff65cf287ef535d05264a012322f6e05181de9c77b6738ab.bin","./payload/scoreGuitarReader.e896991e5117e2699af62a74034ca9a102f2043a3efa8a89113144af736defd2.bin","./payload/scoreImport.5b921f55fb019d168eb685d705b386daaa62d7acb74591919eae59209f3cf380.bin","./payload/scoreModel.59c47b3e2c84763eacc85baed9b307649f77d1df02532b8ca43f6b3e68921a73.bin","./payload/scoreOral.71d3bfe33f65ff14285a0a7c3562268e7175053f0067422ac5263fafb369b9e9.bin","./payload/scorePlayer.37061c469fb6b6ded711177ed2ad9816fce873996cbb82362fe26a4f37e9e723.bin","./payload/scoreView.3b9d680c806ea4f2f860e61a68d8049df0d0239e65f76218d7fa71da9be2fb33.bin","./payload/singing.58c0233d09e4a8d8bd41b58712bb8ab7f34fb51ed008a8452dc28c9db7e457bc.bin","./payload/singingCapture.8ee2575b747c7dd30177d93aafabd0f62d9653dcbdf8ca8c99d79f9c6b6015e3.bin","./payload/singingView.ab8ac973adf3e769728e66374ba947cf94ad1800a54bf6f7e3998e9899fbead6.bin","./payload/storage.308fcd335e2b0594b6796bcad27b63836eb77ab3d1e5f2f34ecc515bc1c771ff.bin","./payload/sustain.434943fd382199df82e1e8cc351da0452258b2aecd624a6e275ab026cd0ec334.bin","./payload/timeline.9b75a19d887bcb0251d6b0787144f38a27f8fd0e20a09c1baea6d71332f4aee9.bin","./payload/vocal.88fdc8e554f804724fe24eee8c00882304a0cedfb26a32d17dcd11d59467d52d.bin","./release.json","./score-guitar-LICENSE.txt","./score-guitar-reader.mjs","./score-guitar-worker.js","./styles.css"];
+const INTEGRITY={"./.nojekyll":"sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=","./LICENSE":"sha256-ueE1uIn3HZVBjoG8eJ6osBIXayEKHnxZILyKY8yPMkA=","./README.md":"sha256-zLNiTDt0XI4nB+2w052jjATDVZuwJJV54EeJcehn4ko=","./apple-touch-icon.png":"sha256-aIKVFOZCbLSEY2nMbQMpCKn30YI03knNBrcJqVdNkUA=","./icon-192.png":"sha256-sBHWHXr53aCSja5vF/uGulnLEY0HAkv0kcv1/+K5pH4=","./icon-512.png":"sha256-hVti6s91QOjBhbREyLpzTqoKX6V+sD4Dchc6ZCS3wSI=","./index.html":"sha256-hWkXDJnONd155IDEQiBNTVB+WJeHBJfszbYrJTJ/U9o=","./loader.js":"sha256-m0h4VliSKXCRdoxEICFeRsuqWmwFoYJ7/l7nSc7oP/Q=","./manifest.webmanifest":"sha256-DUe9O6buZUIyPtSG8trjWRF10Xm6HBq87Jcxh5s0kXs=","./maskable-512.png":"sha256-PAKPtJ81onelrHlDai1T/E6OczmcUv6eRHU2iOZnx8s=","./release.json":"sha256-SJ4aWt6wbLFHos6eZb/ohqkbqSc5SbtOTZzFQpEiGlc=","./score-guitar-LICENSE.txt":"sha256-WNlpToF/svYZXrvQJ8wS5x1o9hVTQ2oGGB36qMJcXW8=","./score-guitar-reader.mjs":"sha256-qpiKLD1KU2TxkDU9rGK0boXPubknYTnqVBv7R5M05C4=","./score-guitar-worker.js":"sha256-Pw1mc2UGqMYZeYMG2v/VswviZIgmxJRrNfwBF+OJ0oU=","./styles.css":"sha256-FSJLkVzhhx1Vns/brkuA5M+nHYcm8NHrryoIkY8DsOY="};
 const assetNames=new Map(ASSETS.map(asset=>[new URL(asset,self.registration.scope).href,asset]));
 function installRequest(asset){
-  let integrity=INTEGRITY[asset];
-  if(asset.startsWith('./payload/')){
-    const name=/\.([a-f0-9]{64})\.bin$/.exec(asset);
-    if(!name)throw new Error('Empreinte de ressource manquante');
-    const bytes=name[1].match(/../g).map(pair=>parseInt(pair,16));
-    integrity='sha256-'+btoa(String.fromCharCode(...bytes));
-  }
-  if(!integrity)throw new Error('Empreinte de ressource manquante');
-  return new Request(new URL(asset,self.registration.scope),{cache:'reload',integrity});
+let integrity=INTEGRITY[asset];
+if(asset.startsWith('./payload/')){
+const name=/\.([a-f0-9]{64})\.bin$/.exec(asset);
+if(!name)throw new Error('Empreinte de ressource manquante');
+const bytes=name[1].match(/../g).map(pair=>parseInt(pair,16));
+integrity='sha256-'+btoa(String.fromCharCode(...bytes));
+}
+if(!integrity)throw new Error('Empreinte de ressource manquante');
+return new Request(new URL(asset,self.registration.scope),{cache:'reload',integrity});
 }
 async function matchesPin(response,request){
-  if(!response||response.status!==200)return false;
-  const bytes=await response.clone().arrayBuffer();
-  const digest=await crypto.subtle.digest('SHA-256',bytes);
-  return 'sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))===request.integrity;
+if(!response||response.status!==200)return false;
+const bytes=await response.clone().arrayBuffer();
+const digest=await crypto.subtle.digest('SHA-256',bytes);
+return 'sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))===request.integrity;
 }
-
 async function installedFile(asset){
-  const request=installRequest(asset);
-  let cache;
-  try{
-    cache=await caches.open(CACHE);
-    const hit=await cache.match(request.url);
-    if(await matchesPin(hit,request))return hit;
-  }catch{}
-  try{
-    const response=await fetch(request);
-    if(await matchesPin(response,request)){
-      if(cache)try{await cache.put(request,response.clone());}catch{}
-      return response;
-    }
-  }catch{}
-  return new Response('Ressource de cette version indisponible ou hors connexion',{
-    status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
-  });
+const request=installRequest(asset);
+let cache;
+try{
+cache=await caches.open(CACHE);
+const hit=await cache.match(request.url);
+if(await matchesPin(hit,request))return hit;
+}catch{}
+try{
+const response=await fetch(request);
+if(await matchesPin(response,request)){
+if(cache)try{await cache.put(request,response.clone());}catch{}
+return response;
+}
+}catch{}
+return new Response('Ressource de cette version indisponible ou hors connexion',{
+status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+});
 }
 async function installFiles(cache,names){
-  const prior=names.filter(name=>name.startsWith(PREFIX)&&name!==CACHE).pop();
-  if(!prior){await cache.addAll(ASSETS.map(installRequest));return;}
-  const previous=await caches.open(prior);
-  const downloads=[];
-  for(const asset of ASSETS){
-    const request=installRequest(asset);
-    if(asset.startsWith('./payload/')){
-      let response;
-      try{
-        const hit=await previous.match(request.url);
-        if(await matchesPin(hit,request))response=hit;
-      }catch{}
-      if(response){
-        await cache.put(request,response);
-        continue;
-      }
-    }
-    downloads.push(request);
-  }
-  await cache.addAll(downloads);
+const prior=names.filter(name=>name.startsWith(PREFIX)&&name!==CACHE).pop();
+if(!prior){await cache.addAll(ASSETS.map(installRequest));return;}
+const previous=await caches.open(prior);
+const downloads=[];
+for(const asset of ASSETS){
+const request=installRequest(asset);
+if(asset.startsWith('./payload/')){
+let response;
+try{
+const hit=await previous.match(request.url);
+if(await matchesPin(hit,request))response=hit;
+}catch{}
+if(response){
+await cache.put(request,response);
+continue;
+}
+}
+downloads.push(request);
+}
+await cache.addAll(downloads);
 }
 const retiredBank='earforge-piano-offline:'+new URL(self.registration.scope).pathname;
 self.addEventListener('install',event=>event.waitUntil((async()=>{
-  const names=await caches.keys();
-  const cache=await caches.open(CACHE);
-  try{
-    await installFiles(cache,names);
-  }catch(error){
-    if(!names.includes(CACHE))await caches.delete(CACHE);
-    throw error;
-  }
+const names=await caches.keys();
+const cache=await caches.open(CACHE);
+try{
+await installFiles(cache,names);
+}catch(error){
+if(!names.includes(CACHE))await caches.delete(CACHE);
+throw error;
+}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
-  const names=await caches.keys();
-  await Promise.all(names.filter(name=>name===retiredBank||(name.startsWith(PREFIX)&&name!==CACHE)).map(name=>caches.delete(name)));
+const names=await caches.keys();
+await Promise.all(names.filter(name=>name===retiredBank||(name.startsWith(PREFIX)&&name!==CACHE)).map(name=>caches.delete(name)));
 })()));
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET')return;
-  const url=new URL(event.request.url);
-  if(url.origin!==self.location.origin)return;
-  const navigation=event.request.mode==='navigate';
-  url.search='';url.hash='';
-  const scope=new URL(self.registration.scope);
-  if(!url.pathname.startsWith(scope.pathname))return;
-  const relative=url.pathname.slice(scope.pathname.length);
-  if(relative==='api'||relative.startsWith('api/'))return;
-  const asset=assetNames.has(url.href);
-  const shell=navigation&&(!relative||relative==='index.html'||!asset&&!relative.split('/').pop().includes('.'));
-  if(!shell&&!asset)return;
-  if(shell&&relative.includes('/')){
-    const destination=new URL(scope.href);
-    destination.search=new URL(event.request.url).search;
-    event.respondWith(Response.redirect(destination.href,302));
-    return;
-  }
-  event.respondWith((async()=>{
-    const name=assetNames.get(shell?new URL('index.html',scope).href:url.href);
-    if(!name.startsWith('./payload/'))return installedFile(name);
-    const key=url.href;
-    const bypass=['reload','no-store'].includes(event.request.cache);
-    if(!bypass)try{
-      const cache=await caches.open(CACHE),hit=await cache.match(key);
-      if(hit)return hit;
-    }catch{}
-    try{return await fetch(event.request);}catch{
-
-      if(asset&&bypass)try{
-        const cache=await caches.open(CACHE),hit=await cache.match(key);
-        if(await matchesPin(hit,installRequest('./'+relative)))return hit;
-      }catch{}
-      return new Response('Ressource indisponible hors connexion',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
-    }
-  })());
+if(event.request.method!=='GET')return;
+const url=new URL(event.request.url);
+if(url.origin!==self.location.origin)return;
+const navigation=event.request.mode==='navigate';
+url.search='';url.hash='';
+const scope=new URL(self.registration.scope);
+if(!url.pathname.startsWith(scope.pathname))return;
+const relative=url.pathname.slice(scope.pathname.length);
+if(relative==='api'||relative.startsWith('api/'))return;
+const asset=assetNames.has(url.href);
+const shell=navigation&&(!relative||relative==='index.html'||!asset&&!relative.split('/').pop().includes('.'));
+if(!shell&&!asset)return;
+if(shell&&relative.includes('/')){
+const destination=new URL(scope.href);
+destination.search=new URL(event.request.url).search;
+event.respondWith(Response.redirect(destination.href,302));
+return;
+}
+event.respondWith((async()=>{
+const name=assetNames.get(shell?new URL('index.html',scope).href:url.href);
+if(!name.startsWith('./payload/'))return installedFile(name);
+const key=url.href;
+const bypass=['reload','no-store'].includes(event.request.cache);
+if(!bypass)try{
+const cache=await caches.open(CACHE),hit=await cache.match(key);
+if(hit)return hit;
+}catch{}
+try{
+const response=await fetch(event.request);
+if(response.ok&&event.request.cache!=='no-store')try{
+const pin=installRequest(name);
+if(await matchesPin(response,pin))await (await caches.open(CACHE)).put(pin,response.clone());
+}catch{}
+if(response.ok||!bypass)return response;
+}catch{}
+if(asset&&bypass)try{
+const cache=await caches.open(CACHE),hit=await cache.match(key);
+if(await matchesPin(hit,installRequest(name)))return hit;
+}catch{}
+return new Response('Ressource indisponible hors connexion',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+})());
 });
 self.addEventListener('push',event=>{
-
-  let data;try{data=event.data?.json();}catch{}
-  const n=data?.web_push===8030&&data.notification&&typeof data.notification==='object'?data.notification:{};
-  const title=typeof n.title==='string'&&n.title.trim()?n.title.slice(0,100):'EarForge';
-  const options={body:typeof n.body==='string'?n.body.slice(0,500):'Votre séance EarForge vous attend.',lang:'fr',dir:'ltr',icon:new URL('icon-192.png',self.registration.scope).href,tag:'earforge-session',data:{url:self.registration.scope},silent:false};
-  event.waitUntil(self.registration.showNotification(title,options));
+let data;try{data=event.data?.json();}catch{}
+const n=data?.web_push===8030&&data.notification&&typeof data.notification==='object'?data.notification:{};
+const title=typeof n.title==='string'&&n.title.trim()?n.title.slice(0,100):'EarForge';
+const options={body:typeof n.body==='string'?n.body.slice(0,500):'Votre séance EarForge vous attend.',lang:'fr',dir:'ltr',icon:new URL('icon-192.png',self.registration.scope).href,tag:'earforge-session',data:{url:self.registration.scope},silent:false};
+event.waitUntil(self.registration.showNotification(title,options));
 });
 self.addEventListener('notificationclick',event=>{
-  event.notification.close();
-  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(windows=>{
-    const existing=windows.find(w=>w.url.startsWith(self.registration.scope));
-    return existing?existing.focus():self.clients.openWindow(self.registration.scope);
-  }));
+event.notification.close();
+event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(windows=>{
+const existing=windows.find(w=>w.url.startsWith(self.registration.scope));
+return existing?existing.focus():self.clients.openWindow(self.registration.scope);
+}));
 });
