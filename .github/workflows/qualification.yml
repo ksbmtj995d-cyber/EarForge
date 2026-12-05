@@ -1,0 +1,54 @@
+name: EarForge iPhone installation
+on:
+  push:
+    branches: [qualification/ecoute-iphone-earforge-79]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ['18.6']
+    env:
+      QA_IOS_RUNTIME: ${{ matrix.runtime }}
+    runs-on: macos-15
+    timeout-minutes: 29
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: application
+          persist-credentials: false
+          ref: e2ab06b4e404a98534d01c96ec173c975d74e4fa
+      - name: Verify source revision
+        run: |
+          test "$(git -C application rev-parse HEAD)" = "e2ab06b4e404a98534d01c96ec173c975d74e4fa"
+          test "$(git -C application rev-parse HEAD^{tree})" = "977dcf5c6a78512db01900e5a1e43d22aecfa7b4"
+      - name: Prepare simulator test project
+        run: |
+          if ! command -v xcodegen >/dev/null; then brew install xcodegen; fi
+          xcodegen --version
+      - name: Install from Safari and restart from SpringBoard offline
+        run: bash qa-ios/run.sh
+      - name: Export the test evidence
+        if: always()
+        run: |
+          python3 identity.py
+          mkdir -p qa-ios/results
+          cp evidence/identity.json qa-ios/results/integrite-qualification.json
+          if [[ -e qa-ios/results/Install.xcresult ]]; then
+            xcrun xcresulttool export attachments --path qa-ios/results/Install.xcresult --output-path qa-ios/results/attachments || true
+          fi
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: installation-iphone
+          path: |
+            qa-ios/results/*.*
+            qa-ios/results/attachments/
+            !qa-ios/results/Install.xcresult/**
+            !qa-ios/results/Install.xcresult
