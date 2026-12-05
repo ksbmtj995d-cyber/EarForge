@@ -38,7 +38,19 @@ def run(row):
  find=lambda selector:wire('POST',sid+'/element',{'using':'css selector','value':selector})['element-6066-11e4-a52e-4f735466cecf']
  ready=lambda selector:until(lambda:js('return !!document.querySelector(arguments[0])',selector))
  def click(selector):
-  ready(selector);wire('POST',sid+'/element/'+find(selector)+'/click',{})
+  ready(selector)
+  nativeOption=' option[' in selector
+  if platform=='ios' and not nativeOption:
+   js("document.querySelector(arguments[0]).scrollIntoView({block:'center',behavior:'instant'})",selector)
+   time.sleep(.4)
+   def geometry():
+    return js("const e=document.querySelector(arguments[0]);if(!e)return null;const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,hit:e.contains(document.elementFromPoint(x,y)),scroll:scrollY}",selector)
+   g=geometry();time.sleep(.15);g2=geometry()
+   row.setdefault('hardwareActions',[]).append({'selector':selector,'geometry':g2})
+   if not g2 or not g2['hit'] or abs(g2['y']-g['y'])>1:raise RuntimeError('Touch target did not stabilize '+str(g2))
+   x=round(g2['x']);y=round(g2['y'])
+   wire('POST',sid+'/actions',{'actions':[{'type':'pointer','id':'native-finger','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':80,'origin':'viewport','x':x,'y':y},{'type':'pointerDown','button':0},{'type':'pause','duration':120},{'type':'pointerUp','button':0}]}]})
+  else:wire('POST',sid+'/element/'+find(selector)+'/click',{})
  def layout():
   js("""const s=new CSSStyleSheet();s.replaceSync('* {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}');document.adoptedStyleSheets=[...document.adoptedStyleSheets,s];""")
   r=js("return {width:innerWidth,height:innerHeight,spacing:getComputedStyle(document.querySelector('h1')).letterSpacing,scroll:document.documentElement.scrollWidth,controller:navigator.serviceWorker.controller?.scriptURL||null}")
@@ -56,7 +68,12 @@ def run(row):
   if raw:(out/(platform+'-'+str(row['number'])+'-'+label+'.utf8.json')).write_bytes(raw.encode())
   return public
  def controls():
-  click('#settings');ready('#duration');until(lambda:js("return !document.querySelector('#duration').disabled && !document.querySelector('#data-recovery')"))
+  if platform=='ios':js("window.qaNav=[];for(const n of ['touchstart','touchend','pointerdown','click'])document.addEventListener(n,e=>window.qaNav.push({type:n,id:e.target.closest?.('button')?.id||null,trusted:e.isTrusted}),true)")
+  click('#settings')
+  try:ready('#duration')
+  finally:
+   if platform=='ios':row.setdefault('navigation',[]).append(js("return {heading:document.querySelector('h1')?.textContent,active:document.activeElement?.id,events:window.qaNav||[]}"))
+  until(lambda:js("return !document.querySelector('#duration').disabled && !document.querySelector('#data-recovery')"))
  def check(label):
   x=snap(label);assert x['ui']=='10' and x['mode']=='manual' and x['minutes']==10,x
  httpd=None
