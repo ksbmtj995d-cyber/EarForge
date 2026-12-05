@@ -65,7 +65,7 @@ class Control(http.server.BaseHTTPRequestHandler):
             launch='https://127.0.0.1:8765/EarForge/'
             if route=='/offline':launch+='?safari-cold=75'
             with (results/'simctl-open.log').open('ab') as output:
-                subprocess.Popen(['xcrun','simctl','openurl',os.environ['SIM_ID'],launch],stdout=output,stderr=output)
+                subprocess.run(['xcrun','simctl','openurl',os.environ['SIM_ID'],launch],stdout=output,stderr=output,check=True,timeout=35)
             response='opened'
         elif route=='/stop':
             if not stopped:

@@ -61,8 +61,11 @@ xcrun simctl keychain "$SIM_ID" add-root-cert "$TEST_TLS_DIR/root.cer"
 python3 qa-ios/server.py >qa-ios/results/server.log 2>&1 &
 qa_server=$!
 trap 'kill "$qa_server" 2>/dev/null || true' EXIT
-for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done
-xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/ >qa-ios/results/prewarm.log 2>&1 &
+for _ in {1..30}; do
+  if curl -fsS http://127.0.0.1:8766/receipts >/dev/null && curl -fsS --cacert "$TEST_TLS_DIR/root.pem" 'https://127.0.0.1:8765/EarForge/release.json' >/dev/null; then break; fi
+  sleep 1
+done
+curl -fsS --cacert "$TEST_TLS_DIR/root.pem" 'https://127.0.0.1:8765/EarForge/release.json'
 (cd qa-ios && xcodegen generate)
 xcodebuild -project qa-ios/EarForgeInstall.xcodeproj -scheme EarForgeInstall -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO -resultBundlePath qa-ios/results/Install.xcresult test CODE_SIGNING_ALLOWED=NO | tee qa-ios/results/xctest.log
 xcrun xcresulttool get test-results summary --path qa-ios/results/Install.xcresult > qa-ios/results/test-summary.json

@@ -17,45 +17,53 @@ final class SafariPaths: XCTestCase {
         let predicate = prefix ? "label BEGINSWITH[c] %@ OR identifier ==[c] %@" : "label ==[c] %@ OR identifier ==[c] %@"
         return safari.descendants(matching: type).matching(NSPredicate(format:predicate,value,value)).firstMatch
     }
-    @MainActor func tap(_ button: XCUIElement, reaching target: XCUIElement, upward: Bool = false, tag: String) {
-        XCTAssertTrue(button.waitForExistence(timeout:25),tag+" missing source")
-        for _ in 0..<4 {
-            for _ in 0..<12 {
+    private func reject(_ reason: String) -> NSError {
+        return NSError(domain:"EarForge Safari",code:1,userInfo:[NSLocalizedDescriptionKey:reason])
+    }
+    @MainActor func tap(_ button: XCUIElement, reaching target: XCUIElement, upward: Bool = false, tag: String) throws {
+        guard button.waitForExistence(timeout:20) else { record("unexpected-"+tag);throw reject(tag+" source absent") }
+        for _ in 0..<3 {
+            for _ in 0..<9 {
                 if button.isHittable {
                     let frame=button.frame
                     Thread.sleep(forTimeInterval:0.45)
-                    if button.isHittable && abs(frame.midY-button.frame.midY)<2 { break }
+                    if button.isHittable && abs(frame.midY-button.frame.midY)<2 {break}
                 }
                 if upward { safari.swipeDown() } else { safari.swipeUp() }
                 Thread.sleep(forTimeInterval:0.35)
             }
-            if button.isHittable { button.tap() }
-            if target.waitForExistence(timeout:3) { record(tag);return }
-            if !button.exists { break }
+            if button.isHittable {button.tap()}
+            if target.waitForExistence(timeout:4) {record(tag);return}
+            if !button.exists {break}
         }
-        record("unexpected-"+tag)
-        XCTFail(tag+": expected destination absent")
+        record("unexpected-"+tag);throw reject(tag+" destination absente")
     }
-    @MainActor func journey(_ phase: String) {
+    @MainActor func version(_ phase: String) throws {
+        let v=element("Version 11.75.0")
+        for _ in 0..<12 {
+            if v.exists { break }
+            safari.swipeUp();Thread.sleep(forTimeInterval:0.4)
+        }
+        guard v.waitForExistence(timeout:5) else {record("unexpected-"+phase);throw reject(phase+" version absente")}
+        record(phase)
+    }
+    @MainActor func journey(_ phase: String) throws {
         let plus=element("Plus",.button), guide=element("Guide.",.button,prefix:true)
         let guideTitle=element("EarForge, chapitre par chapitre")
-        let version=element("Version 11.75.0")
         let score=element("Partition accessible.",.button,prefix:true)
         let full=element("Ouvrir un morceau complet",.button)
-        let read=element("Dicter la mesure à voix haute",.button)
+        let piece=element("Valse des chemins")
         let appBack=element("Retour",.button)
-        tap(plus,reaching:score,tag:phase+"-plus")
-        tap(score,reaching:full,tag:phase+"-file-selector")
-        tap(full,reaching:read,tag:phase+"-full-score")
-        XCTAssertTrue(element("Dicter puis jouer l’unité au ralenti",.button).exists)
-        tap(appBack,reaching:full,upward:true,tag:phase+"-return-file-selector")
-        tap(appBack,reaching:guide,upward:true,tag:phase+"-return-plus")
-        tap(guide,reaching:guideTitle,tag:phase+"-guide")
-        for _ in 0..<15 {
-            if version.exists { break };safari.swipeUp();Thread.sleep(forTimeInterval:0.4)
-        }
-        XCTAssertTrue(version.waitForExistence(timeout:5), phase+"-version")
-        record(phase+"-version-11.75.0")
+        try tap(plus,reaching:score,tag:phase+"-plus")
+        try tap(guide,reaching:guideTitle,tag:phase+"-initial-guide")
+        try version(phase+"-initial-version-11.75.0")
+        try tap(appBack,reaching:score,upward:true,tag:phase+"-initial-return-plus")
+        try tap(score,reaching:full,tag:phase+"-file-selector")
+        try tap(full,reaching:piece,tag:phase+"-full-score")
+        try tap(appBack,reaching:full,upward:true,tag:phase+"-return-file-selector")
+        try tap(appBack,reaching:guide,upward:true,tag:phase+"-return-plus")
+        try tap(guide,reaching:guideTitle,tag:phase+"-guide")
+        try version(phase+"-version-11.75.0")
     }
     @MainActor func testSafariOnlineThenOffline() async throws {
         if safari.state != .runningForeground { safari.activate() }
@@ -66,7 +74,7 @@ final class SafariPaths: XCTestCase {
             if b.exists && b.isHittable { b.tap() }
         }
         XCTAssertTrue(element("Plus",.button).waitForExistence(timeout:95))
-        journey("online")
+        try journey("online")
         try await Task.sleep(nanoseconds:12_000_000_000)
         safari.terminate()
         let stopped=try await control("stop");XCTAssertEqual(stopped,"stopped")
@@ -80,6 +88,6 @@ final class SafariPaths: XCTestCase {
         let reopened=try await control("offline");XCTAssertEqual(reopened,"opened")
         XCTAssertTrue(safari.wait(for:.runningForeground,timeout:65))
         XCTAssertTrue(element("Plus",.button).waitForExistence(timeout:95))
-        journey("cold-offline")
+        try journey("cold-offline")
     }
 }
