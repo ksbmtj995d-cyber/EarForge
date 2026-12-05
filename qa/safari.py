@@ -1,6 +1,6 @@
 """Fresh automation sessions against the actual release, with its serving socket closed."""
 from pathlib import Path
-import json,os,hashlib,subprocess,urllib.request,urllib.error,http.server,threading,time,socket,functools,sys,traceback
+import ssl,json,os,hashlib,subprocess,urllib.request,urllib.error,http.server,threading,time,socket,functools,sys,traceback
 base=Path(__file__).resolve().parent.parent
 app=base/'application';out=base/'results';out.mkdir(exist_ok=True)
 candidate=json.loads((base/'qa/candidate.json').read_text());platform=sys.argv[1];count=int(sys.argv[2])
@@ -62,8 +62,9 @@ def run(row):
  httpd=None
  try:
   handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(app));httpd=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler);port=httpd.server_port
+  tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);tls.load_cert_chain(os.environ['QA_LEAF_PEM'],os.environ['QA_LEAF_KEY']);httpd.socket=tls.wrap_socket(httpd.socket,server_side=True)
   thread=threading.Thread(target=httpd.serve_forever,daemon=True);thread.start()
-  url='http://127.0.0.1:'+str(port)+'/';row.update(origin=url,snapshots={})
+  url='https://127.0.0.1:'+str(port)+'/';row.update(origin=url,snapshots={})
   go(url)
   if platform=='macos':
    rect=wire('GET',sid+'/window/rect');wire('POST',sid+'/window/rect',{'width':768,'height':900,'x':0,'y':0})
@@ -71,8 +72,9 @@ def run(row):
    if width!=768:
     rect=wire('GET',sid+'/window/rect');wire('POST',sid+'/window/rect',{'width':rect['width']+768-width,'height':rect['height'],'x':0,'y':0})
   open_page()
-  js("window.qaRegistration=null; navigator.serviceWorker.ready.then(r=>window.qaRegistration=r.active?.state||'unknown')")
-  until(lambda:js("return window.qaRegistration==='activated'"),80)
+  row['workerProbe']=js("return {secure:isSecureContext,supported:'serviceWorker' in navigator}");assert row['workerProbe']['supported'],row['workerProbe']
+  js("window.qaRegistration=null; navigator.serviceWorker.ready.then(r=>window.qaRegistration=r)")
+  until(lambda:js("return window.qaRegistration?.active?.state==='activated'"),60)
   go(url);open_page();until(lambda:js("return !!navigator.serviceWorker.controller"))
   row['cutAt']=time.time();httpd.shutdown();httpd.server_close();httpd=None;thread.join(6)
   with socket.socket() as probe:
@@ -100,6 +102,7 @@ for i in range(count):
  except Exception as error:row['error']=str(error);row['trace']=traceback.format_exc()
  save()
  if not row.get('session') and 'error' in row:break
+ if len(report['sessions'])>=2 and all(v.get('error')==row.get('error') and not v.get('snapshots') for v in report['sessions']) and row['status']=='FAIL':break
 report['status']='PASS' if len(report['sessions'])==count and all(r['status']=='PASS' for r in report['sessions']) else 'FAIL';save()
 print(report['status'],[(v.get('exactWidth'),v['status'],str(v.get('error',''))[:250])for v in report['sessions']],flush=True)
 sys.exit(report['status']!='PASS')

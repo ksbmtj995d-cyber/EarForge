@@ -30,6 +30,18 @@ jobs:
       - name: Initialiser le simulateur
         if: matrix.platform == 'ios'
         run: python3 qa/sim.py
+      - name: Préparer une origine HTTPS approuvée pour cette mesure
+        run: |
+          td="$(mktemp -d)"
+          printf 'basicConstraints=critical,CA:FALSE\nsubjectAltName=IP:127.0.0.1,DNS:localhost\nextendedKeyUsage=serverAuth\n' > "$td/leaf.cnf"
+          printf '[req]\ndistinguished_name=dn\nx509_extensions=ca\nprompt=no\n[dn]\nCN=EarForge QA Root\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n' > "$td/root.cnf"
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -config "$td/root.cnf" -keyout "$td/root.key" -out "$td/root.pem" 2>/dev/null
+          openssl req -new -nodes -newkey rsa:2048 -subj '/CN=localhost' -keyout "$td/leaf.key" -out "$td/leaf.csr" 2>/dev/null
+          openssl x509 -req -in "$td/leaf.csr" -CA "$td/root.pem" -CAkey "$td/root.key" -CAcreateserial -days 1 -out "$td/leaf.pem" -extfile "$td/leaf.cnf" 2>/dev/null
+          sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$td/root.pem"
+          if [ -n "${QA_UDID:-}" ]; then xcrun simctl keychain "$QA_UDID" add-root-cert "$td/root.pem"; fi
+          echo "QA_LEAF_PEM=$td/leaf.pem" >> "$GITHUB_ENV"
+          echo "QA_LEAF_KEY=$td/leaf.key" >> "$GITHUB_ENV"
       - name: Mesurer sur SafariDriver
         run: |
           mkdir -p results
