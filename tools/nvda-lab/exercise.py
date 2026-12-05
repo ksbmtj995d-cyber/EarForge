@@ -65,10 +65,10 @@ def run():
     report["version"] = release["version"]
     report["releaseSha256"] = hashlib.sha256((site / "release.json").read_bytes()).hexdigest()
     report["publicManifestSha256"] = hashlib.sha256((site / "INTEGRITE.json").read_bytes()).hexdigest()
-    if report["version"] != "11.77.0" or report["publicManifestSha256"] != "9eeb869b483c10d0fd3cee9de2ac10dbb5c58d88b764f5edf9c4ebaead996020":
+    if report["version"] != "11.78.0" or report["publicManifestSha256"] != "68ac0d904cecee6938d0f803bb529ba4fef16869525c9f439b1d3b1f0bd5ee98":
         raise AssertionError("Unexpected version or manifest")
     commit = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
-    if commit != "5e3689c5bc31afeedaa510772167679c8e0f1f0b" or commit != os.environ["EARFORGE_CANDIDATE"]:
+    if commit != "84e30688e9cf2ef6b6db279a6393f2472194aab0" or commit != os.environ["EARFORGE_CANDIDATE"]:
         raise AssertionError("The application checkout does not match the candidate")
     report["testedCommit"] = commit
     report["filesVerified"] = len(manifest["files"])
@@ -402,7 +402,34 @@ def run():
                 page.wait_for_function("()=>document.querySelector('#accompaniment-summary')?.textContent.includes('ré bémol majeur')")
                 report["accompanimentKey"]=page.locator("#accompaniment-summary").inner_text()
 
-            for name,journey in [("unités de dictée de partition",score_units),("timbres et rythme MIDI",lecture_midi),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres),("choix de la tonique au clavier",accompaniment_key)]:
+            def startup_recovery():
+                class InterruptedRelease(PublicAssets):
+                    def do_GET(self):
+                        if self.path.split("?",1)[0].endswith("/release.json") and self.server.interrupt:
+                            self.send_error(503,"Service temporarily unavailable")
+                            return
+                        super().do_GET()
+                probe=QualificationServer(("127.0.0.1",0),partial(InterruptedRelease,directory=str(site.parent)))
+                probe.interrupt=True
+                threading.Thread(target=probe.serve_forever,daemon=True).start()
+                try:
+                    page.goto("http://127.0.0.1:"+str(probe.server_port)+"/EarForge/",wait_until="load")
+                    page.locator("main button").wait_for()
+                    page.wait_for_function("()=>document.activeElement.tagName==='H1'")
+                    focus_name(page,"main h1","pas pu démarrer")
+                    page.evaluate("()=>localStorage.setItem('qualification-reprise','conservé')")
+                    focus_name(page,"main button","Réessayer le démarrage")
+                    probe.interrupt=False
+                    send(enter)
+                    page.locator("#start").wait_for()
+                    assert page.evaluate("()=>localStorage.getItem('qualification-reprise')")=="conservé"
+                    assert page.evaluate("()=>globalThis.EarForgeRelease.version")=="11.78.0"
+                    report["startupRecovery"]={"firstHTTP":503,"focus":"H1","button":"Réessayer le démarrage","keyboard":"Enter","retained":True}
+                finally:
+                    probe.shutdown()
+                    probe.server_close()
+
+            for name,journey in [("unités de dictée de partition",score_units),("timbres et rythme MIDI",lecture_midi),("retour MIDI au clavier",midi_retour),("interruption et arrêt mains libres",mains_libres),("choix de la tonique au clavier",accompaniment_key),("reprise du démarrage au clavier",startup_recovery)]:
                 try:
                     journey()
                     report["journeys"].append({"name":name,"status":"PASS"})
