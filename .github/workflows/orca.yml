@@ -8,7 +8,9 @@ permissions:
 jobs:
   parole:
     runs-on: ubuntu-24.04
-    container: debian:trixie
+    container:
+      image: debian:trixie
+      options: --shm-size=1g
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4

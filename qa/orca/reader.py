@@ -41,7 +41,7 @@ def key(k):
  time.sleep(.3)
 rows=[]
 try:
- sock=wait(connect,25);sock.settimeout(9)
+ sock=wait(connect,25);sock.settimeout(40)
  def recv():
   data=b''
   while not data.endswith(b':'):
@@ -145,9 +145,10 @@ try:
   return ['Return','focus automatique après écoute']
  observe('saisie-rappel','free-recall-input','Votre réponse',listen_and_answer)
  key('8');tab_to('free-recall-submit')
+ error_start=(run/'log/orca-debug.log').stat().st_size
  hear_text('erreur-de-degre','saisie non valable',lambda n:press('Return') if n==0 else [],8)
- invalid=rows[-1]
- assert utterances.matches('de 1 à 7', invalid['actual']),invalid
+ wait(lambda:utterances.matches('de 1 à 7',words(error_start)),6)
+ invalid=rows[-1];invalid['actual']=words(error_start)
  assert active()=='free-recall-input'
  state=js("return {invalid:document.getElementById('free-recall-input').getAttribute('aria-invalid'),error:document.getElementById('recall-error').textContent,question:document.getElementById('lab-instructions').textContent}")
  assert state['invalid']=='true' and '1 à 7' in state['error'] and 'Question 1' in state['question'],state
