@@ -26,7 +26,7 @@ final class NativeDuration: XCTestCase {
     func trouble(_ why:String)->NSError{NSError(domain:"EarForge iPad",code:1,userInfo:[NSLocalizedDescriptionKey:why])}
     @MainActor func settings() throws -> XCUIElement{
         try tap(named("Réglages"))
-        let query=safari.descendants(matching:.any).matching(NSPredicate(format:"(label CONTAINS[c] %@ OR identifier ==[c] %@ OR value ==[c] %@) AND (elementType == %d OR elementType == %d OR elementType == %d OR elementType == %d)","Temps maximal souhaité","duration","Adaptatif",XCUIElement.ElementType.popUpButton.rawValue,XCUIElement.ElementType.button.rawValue,XCUIElement.ElementType.picker.rawValue,XCUIElement.ElementType.comboBox.rawValue)).firstMatch
+        let query=safari.descendants(matching:.other).matching(NSPredicate(format:"label ==[c] %@ AND (value ==[c] %@ OR value CONTAINS[c] %@)","Temps maximal souhaité","Adaptatif","minute")).firstMatch
         guard query.waitForExistence(timeout:25) else{note("reglages-absence-select");throw trouble("Durée absente")}
         return query
     }
