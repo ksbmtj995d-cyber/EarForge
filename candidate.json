@@ -1,7 +1,7 @@
 {
-  "phase": "apres",
+  "phase": "final",
   "version": "11.79.0",
-  "commit": "e2ab06b4e404a98534d01c96ec173c975d74e4fa",
-  "tree": "977dcf5c6a78512db01900e5a1e43d22aecfa7b4",
-  "manifest": "b5385ca3a6a87efebd878a430f8dd9da1402dce6100730fc7fd340c6edf85dd2"
+  "commit": "d79471886ebfb2a773ea99245079e6988d7b60f8",
+  "tree": "66aa78d4501d4932a90393671680c7ca0a366988",
+  "manifest": "52ea5599052ec299223d518dce5f43a9ee836cf21d5c958428f8ed9a4961a70e"
 }

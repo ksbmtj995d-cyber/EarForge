@@ -41,6 +41,9 @@ try:
     wait.until(lambda _:control.is_enabled())
     requested=os.environ['CONSIGNE']=='active'
     row['consigneAvant']=control.is_selected()
+    if control.is_selected()==requested and driver.execute_script("return JSON.parse(localStorage.getItem('earforge.state.12')||'{}').settings?.sessionGuidance") is not requested:
+     control.click()
+     wait.until(lambda _:control.is_selected()!=requested and driver.execute_script("return JSON.parse(localStorage.getItem('earforge.state.12')||'{}').settings?.sessionGuidance") is not requested)
     if control.is_selected()!=requested:
      control.click()
     wait.until(lambda _:control.is_selected()==requested and driver.execute_script("return JSON.parse(localStorage.getItem('earforge.state.12')||'{}').settings?.sessionGuidance") is requested)
