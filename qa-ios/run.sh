@@ -1,0 +1,68 @@
+#!/bin/bash
+set -euo pipefail
+mkdir -p qa-ios/results
+qa_xcode=$(python3 - <<'PYX'
+from pathlib import Path
+import re
+entries=[]
+for x in Path('/Applications').glob('Xcode_*.app'):
+ m=re.fullmatch(r'Xcode_(\d+(?:\.\d+)*)\.app',x.name)
+ if m:entries.append((tuple(map(int,m[1].split('.'))),x))
+if entries: print(str(max(entries)[1]/'Contents/Developer'))
+PYX
+)
+if [[ -n "$qa_xcode" ]]; then export DEVELOPER_DIR="$qa_xcode"; fi
+xcodebuild -version >qa-ios/results/xcode.txt
+xcrun simctl list -j devices available >qa-ios/results/devices.json
+SIM_ID=$(python3 - <<'PY'
+import json,re,os
+j=json.load(open('qa-ios/results/devices.json'))
+def version(key):return tuple(map(int,re.search(r'iOS-([0-9-]+)',key)[1].split('-')))
+devices=[(version(k),r['name'],r['udid']) for k,rows in j['devices'].items() if re.search(r'iOS-[0-9-]+$',k) for r in rows if r.get('isAvailable') and r['name'].startswith('iPhone')]
+assert devices,'No iPhone simulator in the selected Xcode'
+target=tuple(map(int,os.environ['QA_IOS_RUNTIME'].split('.')))
+devices=[dev for dev in devices if dev[0]==target]
+assert devices,'The stated simulator runtime is unavailable'
+winner=max(devices,key=lambda x:(x[0],x[1].endswith(' Pro'),x[1]))
+json.dump({'runtime':winner[0],'model':winner[1],'udid':winner[2]},open('qa-ios/results/simulator.json','w'))
+print(winner[2])
+PY
+)
+export SIM_ID
+xcrun simctl boot "$SIM_ID" || xcrun simctl bootstatus "$SIM_ID" -b
+xcrun simctl bootstatus "$SIM_ID" -b
+xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLanguages -array en-US
+xcrun simctl spawn "$SIM_ID" defaults write NSGlobalDomain AppleLocale -string en_US
+TEST_TLS_DIR=$(mktemp -d)
+export TEST_TLS_DIR
+cat >"$TEST_TLS_DIR/root.conf" <<'CERT'
+[req]
+distinguished_name=dn
+x509_extensions=ca
+prompt=no
+[dn]
+CN=EarForge Simulator Fixture CA
+[ca]
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+CERT
+cat >"$TEST_TLS_DIR/leaf.conf" <<'CERT'
+basicConstraints=critical,CA:FALSE
+subjectAltName=DNS:localhost,IP:127.0.0.1
+extendedKeyUsage=serverAuth
+keyUsage=critical,digitalSignature,keyEncipherment
+CERT
+openssl req -new -x509 -sha256 -newkey rsa:2048 -nodes -days 2 -config "$TEST_TLS_DIR/root.conf" -keyout "$TEST_TLS_DIR/root.key" -out "$TEST_TLS_DIR/root.pem" 2>/dev/null
+openssl req -new -sha256 -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout "$TEST_TLS_DIR/leaf.key" -out "$TEST_TLS_DIR/leaf.csr" 2>/dev/null
+openssl x509 -req -sha256 -days 2 -in "$TEST_TLS_DIR/leaf.csr" -CA "$TEST_TLS_DIR/root.pem" -CAkey "$TEST_TLS_DIR/root.key" -CAcreateserial -extfile "$TEST_TLS_DIR/leaf.conf" -out "$TEST_TLS_DIR/leaf.pem" 2>/dev/null
+openssl x509 -in "$TEST_TLS_DIR/root.pem" -outform DER -out "$TEST_TLS_DIR/root.cer"
+xcrun simctl keychain "$SIM_ID" add-root-cert "$TEST_TLS_DIR/root.cer"
+python3 qa-ios/server.py >qa-ios/results/server.log 2>&1 &
+qa_server=$!
+trap 'kill "$qa_server" 2>/dev/null || true' EXIT
+for _ in {1..30}; do curl -fsS http://127.0.0.1:8766/receipts && break; sleep 1; done
+xcrun simctl openurl "$SIM_ID" https://127.0.0.1:8765/EarForge/ >qa-ios/results/prewarm.log 2>&1 &
+(cd qa-ios && xcodegen generate)
+xcodebuild -project qa-ios/EarForgeInstall.xcodeproj -scheme EarForgeInstall -destination "platform=iOS Simulator,id=$SIM_ID" -parallel-testing-enabled NO -resultBundlePath qa-ios/results/Install.xcresult test CODE_SIGNING_ALLOWED=NO | tee qa-ios/results/xctest.log
+xcrun xcresulttool get test-results summary --path qa-ios/results/Install.xcresult > qa-ios/results/test-summary.json
