@@ -1,0 +1,45 @@
+name: Persistance de la durée dans Safari natif
+on:
+  push:
+    branches: [qualification/persistance-safari-earforge-78]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  observation:
+    name: Safari natif ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos
+            profiles: 6
+          - platform: ios
+            profiles: 3
+    runs-on: macos-15
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: application
+          ref: c54cb43f0bd9cd910318a03c788a684272e3a01d
+          persist-credentials: false
+      - name: Initialiser le simulateur
+        if: matrix.platform == 'ios'
+        run: python3 qa/sim.py
+      - name: Mesurer sur SafariDriver
+        run: |
+          mkdir -p results
+          sudo safaridriver --enable
+          safaridriver -p 4444 >results/driver.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          python3 qa/safari.py ${{ matrix.platform }} ${{ matrix.profiles }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: persistance-safari-${{ matrix.platform }}
+          path: results/
