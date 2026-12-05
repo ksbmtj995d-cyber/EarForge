@@ -16,7 +16,7 @@ jobs:
         with:
           path: application
           persist-credentials: false
-          ref: 84e30688e9cf2ef6b6db279a6393f2472194aab0
+          ref: da5d45920ddb9c4bab0be067c370b75c5f7894b1
       - uses: actions/setup-node@v7
         with:
           node-version: 24
