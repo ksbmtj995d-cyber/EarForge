@@ -290,6 +290,7 @@ def run():
             def lecture_midi():
                 import base64
                 page.goto(home_url,wait_until="load")
+                page.locator("#plus").wait_for(state="visible")
                 activate(page,"#plus","Plus")
                 activate(page,"#plus-score","Partition accessible")
                 file_input=page.locator("#score-fichier-musicxml")
@@ -299,9 +300,21 @@ def run():
                 low=folded(text)
                 assert all(folded(s) in low for s in ["marimba","ensemble, do quatre","charleston fermé","huit frappes en croches"])
                 assert "canal" not in low and "voix un" not in low
+                mark=offset()
                 focus_name(page,"#score-transcript","Dictée de la mesure")
-                read_lines("timbre du MIDI polyphonique","marimba")
-                read_lines("motif de percussion du MIDI","charleston")
+                send(insert,0x26)
+                for _ in range(18):
+                    spoken=folded(" ".join(spoken_since(mark)))
+                    if "marimba" in spoken and "charleston" in spoken: break
+                    send(0x28);time.sleep(.35)
+                if not all(term in folded(" ".join(spoken_since(mark))) for term in ("marimba","charleston")):
+                    send(ctrl,0x24)
+                    for _ in range(70):
+                        spoken=folded(" ".join(spoken_since(mark)))
+                        if "marimba" in spoken and "charleston" in spoken: break
+                        send(0x28);time.sleep(.35)
+                hear("timbre du MIDI polyphonique",mark,"marimba",mode="NVDA browse by line",seconds=2)
+                hear("motif de percussion du MIDI",mark,"charleston",mode="NVDA browse by line",seconds=2)
                 report["publicMidi"]={"bars":1,"attacks":11,"transcript":text}
             def midi_retour():
                 page.goto(home_url, wait_until="load")
