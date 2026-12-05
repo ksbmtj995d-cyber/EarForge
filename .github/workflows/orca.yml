@@ -21,14 +21,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: "61871e848c99f288e738bc02f086d24b0976dbf5"
+          ref: "050cf7a28faef4e4d18df03bac99ac7e7491b7f0"
           path: application
       - name: Vérifier le candidat et le manifeste public
         shell: bash
         env:
-          EXPECTED_REV: "61871e848c99f288e738bc02f086d24b0976dbf5"
-          EXPECTED_TREE: "b64a4c5e4eca28f6dfad5244c7933b335acb8bc6"
-          EXPECTED_MANIFEST: "328d469af116d35642289e157f219a8b7ec705d9a9ceac0c56e8ef9f91ab2bee"
+          EXPECTED_REV: "050cf7a28faef4e4d18df03bac99ac7e7491b7f0"
+          EXPECTED_TREE: "e69aa9342cb9503ac51425f470fa2a3059d2b5ff"
+          EXPECTED_MANIFEST: "4f80cb13300ed93b1c78b9a0d56090580e40feaab86a5bc7dce20c9f0ba1df11"
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE/application"
