@@ -21,21 +21,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: "6a1740e557091d284028010d75ef2e7c8760c61b"
+          ref: "e2ab06b4e404a98534d01c96ec173c975d74e4fa"
           path: application
       - name: Vérifier le candidat et le manifeste public
         shell: bash
         env:
-          EXPECTED_REV: "6a1740e557091d284028010d75ef2e7c8760c61b"
-          EXPECTED_TREE: "7cd7f3246438c005bfeda4091219846d6eb08395"
-          EXPECTED_MANIFEST: "2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c"
+          EXPECTED_REV: "e2ab06b4e404a98534d01c96ec173c975d74e4fa"
+          EXPECTED_TREE: "977dcf5c6a78512db01900e5a1e43d22aecfa7b4"
+          EXPECTED_MANIFEST: "b5385ca3a6a87efebd878a430f8dd9da1402dce6100730fc7fd340c6edf85dd2"
         run: |
           set -euo pipefail
           git config --global --add safe.directory "$GITHUB_WORKSPACE/application"
           test "$(git -C application rev-parse HEAD)" = "$EXPECTED_REV"
           test "$(git -C application rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
           echo "$EXPECTED_MANIFEST  application/INTEGRITE.json" | sha256sum -c -
-          test "$(python3 -c 'import json; print(json.load(open("application/release.json"))["version"])')" = 11.78.0
+          test "$(python3 -c 'import json; print(json.load(open("application/release.json"))["version"])')" = 11.79.0
       - name: Vérifier tous les blobs publics
         run: python3 identity.py
       - name: Installer le banc de lecture Linux
