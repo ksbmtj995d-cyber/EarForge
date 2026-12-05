@@ -9,7 +9,7 @@ class Control(BaseHTTPRequestHandler):
   self.send_response(200);self.send_header('Content-Type','text/plain');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
  def do_GET(self):
   if self.path.startswith('/open'):
-   subprocess.run(['xcrun','simctl','openurl',os.environ['SIM_ID'],'http://127.0.0.1:8765/'],check=True,timeout=45)
+   subprocess.run(['xcrun','simctl','openurl',os.environ['SIM_ID'],'http://127.0.0.1:8765/?lecture='+self.path.split('?',1)[-1]],check=True,timeout=45)
   self.send(b'OK')
  def do_POST(self):
   label=self.path.lstrip('/')
