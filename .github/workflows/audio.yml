@@ -15,22 +15,22 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: product
-          ref: c54cb43f0bd9cd910318a03c788a684272e3a01d
+          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
           persist-credentials: false
       - name: Vérifier la révision puis mesurer la restitution et la capture
         env:
-          EARFORGE_EXPECTED_MANIFEST: 387738aea31d28ac3ce7fa74eb59b8efe0f1175657a414f7bc187ba05043618c
+          EARFORGE_EXPECTED_MANIFEST: 2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c
           CHROMIUM_EXECUTABLE: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
         run: |
           set -eu
-          test "$(git -C product rev-parse HEAD)" = "c54cb43f0bd9cd910318a03c788a684272e3a01d"
-          test "$(git -C product rev-parse 'HEAD^{tree}')" = "94ca11cf70050602454e2c2b0fc4391702251013"
+          test "$(git -C product rev-parse HEAD)" = "6a1740e557091d284028010d75ef2e7c8760c61b"
+          test "$(git -C product rev-parse 'HEAD^{tree}')" = "7cd7f3246438c005bfeda4091219846d6eb08395"
           npm install --prefix "$RUNNER_TEMP/driver" --no-fund --no-audit --ignore-scripts playwright-core@1.62.1
           mkdir -p mesure
           export EARFORGE_PROJECT_ROOT="$PWD/product" EARFORGE_PUBLIC="$PWD/product" EARFORGE_AUDIO_OUT="$PWD/mesure" NODE_PATH="$RUNNER_TEMP/driver/node_modules"
           node qa/mesurer.cjs
           python3 qa/resumer.py mesure
-          node -e 'const fs=require("node:fs");fs.writeFileSync("mesure/identity.json",JSON.stringify({run:process.env.GITHUB_RUN_ID,qaCommit:process.env.GITHUB_SHA,productCommit:"c54cb43f0bd9cd910318a03c788a684272e3a01d",tree:"94ca11cf70050602454e2c2b0fc4391702251013",manifest:"387738aea31d28ac3ce7fa74eb59b8efe0f1175657a414f7bc187ba05043618c"}))'
+          node -e 'const fs=require("node:fs");fs.writeFileSync("mesure/identity.json",JSON.stringify({run:process.env.GITHUB_RUN_ID,qaCommit:process.env.GITHUB_SHA,productCommit:"6a1740e557091d284028010d75ef2e7c8760c61b",tree:"7cd7f3246438c005bfeda4091219846d6eb08395",manifest:"2a40d3fea84ce606641cc036e864ab3ec205b9afae3b8c4a9bc6df246d9dbc2c"}))'
       - uses: actions/upload-artifact@v6
         if: always()
         with:
