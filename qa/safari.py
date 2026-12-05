@@ -37,6 +37,20 @@ def run(row):
  go=lambda url:wire('POST',sid+'/url',{'url':url})
  find=lambda selector:wire('POST',sid+'/element',{'using':'css selector','value':selector})['element-6066-11e4-a52e-4f735466cecf']
  ready=lambda selector:until(lambda:js('return !!document.querySelector(arguments[0])',selector))
+ def finger(x,y):
+  payload={'type':'pointer','id':'calibrated-finger','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'origin':'viewport','x':round(x),'y':round(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':100},{'type':'pointerUp','button':0}]}
+  wire('POST',sid+'/actions',{'actions':[payload]})
+ def calibrate():
+  js("let t=document.createElement('div');t.id='native-calibration-surface';const sheet=new CSSStyleSheet();sheet.replaceSync('#native-calibration-surface {position:fixed!important;inset:0!important;z-index:2147483647!important;touch-action:none!important;background:transparent!important}');document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];window.qaCalibrationSheet=sheet;document.body.appendChild(t);window.qaCalibration=[];window.qaCalHandler=e=>window.qaCalibration.push({x:e.clientX,y:e.clientY,type:e.type,id:e.target.id,trust:e.isTrusted});document.addEventListener('pointerdown',window.qaCalHandler,true)")
+  points=[]
+  try:
+   for x,y in [(200,260),(500,550)]:
+    before=js('return window.qaCalibration.length');finger(x,y);until(lambda:js('return window.qaCalibration.length')>before,3)
+    pt=js('return window.qaCalibration.at(-1)');assert pt['trust'],pt;points.append({'requested':[x,y],'observed':pt})
+  finally:
+   js("document.removeEventListener('pointerdown',window.qaCalHandler,true);document.querySelector('#native-calibration-surface')?.remove();document.adoptedStyleSheets=document.adoptedStyleSheets.filter(s=>s!==window.qaCalibrationSheet)")
+  row.setdefault('calibration',[]).append(points)
+  return points
  def click(selector):
   ready(selector)
   nativeOption=' option[' in selector
@@ -48,8 +62,13 @@ def run(row):
    g=geometry();time.sleep(.15);g2=geometry()
    row.setdefault('hardwareActions',[]).append({'selector':selector,'geometry':g2})
    if not g2 or not g2['hit'] or abs(g2['y']-g['y'])>1:raise RuntimeError('Touch target did not stabilize '+str(g2))
-   x=round(g2['x']);y=round(g2['y'])
-   wire('POST',sid+'/actions',{'actions':[{'type':'pointer','id':'native-finger','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':80,'origin':'viewport','x':x,'y':y},{'type':'pointerDown','button':0},{'type':'pause','duration':120},{'type':'pointerUp','button':0}]}]})
+   p1,p2=calibrate()
+   def translate(axis,index):
+    delta=p2['observed'][axis]-p1['observed'][axis];assert delta>30,p2
+    return p1['requested'][index]+(g2[axis]-p1['observed'][axis])*(p2['requested'][index]-p1['requested'][index])/delta
+   x=translate('x',0);y=translate('y',1)
+   row['hardwareActions'][-1]['correctedDriverPoint']=[x,y]
+   finger(x,y)
   else:wire('POST',sid+'/element/'+find(selector)+'/click',{})
  def layout():
   js("""const s=new CSSStyleSheet();s.replaceSync('* {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}');document.adoptedStyleSheets=[...document.adoptedStyleSheets,s];""")
@@ -68,7 +87,7 @@ def run(row):
   if raw:(out/(platform+'-'+str(row['number'])+'-'+label+'.utf8.json')).write_bytes(raw.encode())
   return public
  def controls():
-  if platform=='ios':js("window.qaNav=[];for(const n of ['touchstart','touchend','pointerdown','click'])document.addEventListener(n,e=>window.qaNav.push({type:n,id:e.target.closest?.('button')?.id||null,trusted:e.isTrusted}),true)")
+  if platform=='ios':js("window.qaNav=[];for(const n of ['touchstart','touchend','pointerdown','click'])document.addEventListener(n,e=>window.qaNav.push({type:n,id:e.target.closest?.('button')?.id||e.target.id||null,tag:e.target.tagName,x:e.clientX??e.changedTouches?.[0]?.clientX,y:e.clientY??e.changedTouches?.[0]?.clientY,trusted:e.isTrusted}),true)")
   click('#settings')
   try:ready('#duration')
   finally:

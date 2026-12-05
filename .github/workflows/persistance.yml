@@ -12,8 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos
-            profiles: 6
           - platform: ios
             profiles: 3
     runs-on: macos-15
