@@ -43,8 +43,11 @@ async function main(){
   const pt=decrypt(),payload=JSON.parse(pt);assert.equal(payload.web_push,8030);assert.equal(payload.notification.navigate,q.app);assert.ok(payload.notification.body);
   stamp('dechiffrement_independant',{clearBytes:pt.length,clearSHA256:sha(pt),vapid:true});
   await cdp.send('ServiceWorker.deliverPushMessage',{origin,registrationId:identifier,data:pt.toString('utf8')});stamp('dispatch_push_reel',{registrationId:identifier});
-  await probe.waitForFunction(async scope=>{const r=await navigator.serviceWorker.getRegistration(scope);return(await r.getNotifications({tag:'earforge-session'})).length===1;},q.app,{timeout:15000});
-  const n=await probe.evaluate(async scope=>{const r=await navigator.serviceWorker.getRegistration(scope),[n]=await r.getNotifications();return {interface:n instanceof Notification,title:n.title,body:n.body,lang:n.lang,dir:n.dir,tag:n.tag,icon:n.icon,scope:r.scope,url:n.data.url,silent:n.silent};},q.app);
+  const observed=await probe.waitForFunction(async scope=>{
+   const reg=await navigator.serviceWorker.getRegistration(scope),matches=await reg.getNotifications({tag:'earforge-session'});if(matches.length!==1)return null;
+   const n=matches[0];return {interface:n instanceof Notification,title:n.title,body:n.body,lang:n.lang,dir:n.dir,tag:n.tag,icon:n.icon,scope:reg.scope,url:n.data.url,silent:n.silent};
+  },q.app,{timeout:18000,polling:30});
+  const n=await observed.jsonValue();await observed.dispose();
   assert.ok(n.interface);assert.equal(n.title,payload.notification.title);assert.equal(n.body,payload.notification.body);assert.equal(n.url,q.app);assert.equal(n.scope,q.app);assert.equal(n.tag,'earforge-session');assert.equal(n.icon,new URL('icon-192.png',q.app).href);assert.equal(n.lang,'fr');assert.equal(n.dir,'ltr');stamp('notification_persistante_observee',n);
   let activated=false;
   const osFile=path.join(process.env.RUNNER_TEMP,'notifications-os.json');
@@ -61,7 +64,7 @@ async function main(){
   if(!activated){
    const worker=context.serviceWorkers().find(w=>w.url()===q.app+'sw.js');
    try{
-    const e=await worker.evaluate(async()=>{const [n]=await self.registration.getNotifications();const event=new NotificationEvent('notificationclick',{notification:n});const tasks=[];Object.defineProperty(event,'waitUntil',{value:p=>tasks.push(p)});self.dispatchEvent(event);const results=await Promise.allSettled(tasks);return{isTrusted:event.isTrusted,closed:(await self.registration.getNotifications()).length===0,results:results.map(r=>({status:r.status,reason:r.reason?String(r.reason):null}))};});stamp('clic_synthetique',e);
+    const e=await worker.evaluate(async()=>{const [n]=await self.registration.getNotifications({tag:'earforge-session'});const event=new NotificationEvent('notificationclick',{notification:n});const tasks=[];Object.defineProperty(event,'waitUntil',{value:p=>tasks.push(p)});self.dispatchEvent(event);const results=await Promise.allSettled(tasks);return{isTrusted:event.isTrusted,closed:(await self.registration.getNotifications()).length===0,results:results.map(r=>({status:r.status,reason:r.reason?String(r.reason):null}))};});stamp('clic_synthetique',e);
    }catch(e){stamp('clic_synthetique_indisponible',{reason:String(e)});}
   }
   result.status='PASS';
