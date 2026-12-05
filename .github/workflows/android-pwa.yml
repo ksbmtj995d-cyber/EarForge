@@ -34,8 +34,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C application rev-parse HEAD)" = "84e30688e9cf2ef6b6db279a6393f2472194aab0"
-          test "$(git -C application rev-parse HEAD^{tree})" = "2ee5235895725c56d682e5e1cb0c1e4fedbfb5d6"
+          test "$(git -C application rev-parse HEAD)" = "da5d45920ddb9c4bab0be067c370b75c5f7894b1"
+          test "$(git -C application rev-parse HEAD^{tree})" = "e7025399965eccbb56f394f57d3dc501d12c475b"
           mkdir -p results
           test "$(git -C application rev-parse HEAD)" = "${{ steps.product.outputs.commit }}"
           git -C harness rev-parse HEAD >results/harness-commit.txt
