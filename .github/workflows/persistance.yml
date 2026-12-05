@@ -12,6 +12,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - platform: macos
+            profiles: 6
           - platform: ios
             profiles: 3
     runs-on: macos-15
@@ -23,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: application
-          ref: c54cb43f0bd9cd910318a03c788a684272e3a01d
+          ref: 6a1740e557091d284028010d75ef2e7c8760c61b
           persist-credentials: false
       - name: Initialiser le simulateur
         if: matrix.platform == 'ios'
