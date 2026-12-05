@@ -9,6 +9,7 @@ function snap(t) {
   return Math.round(t);
 }
 export function readGuitar(bytes, format) {
+  if(!['GP3','GP4','GP5','GPX','GP7','GP8','GP7/8'].includes(format))throw new Error('Signature MIDI ou Guitar Pro non reconnue.');
   const reader = format==='GPX' ? new GpxImporter() : /^GP[345]$/.test(format) ? new Gp3To5Importer() : new Gp7To8Importer();
   const importer = new ImporterSettings();
   importer.maxDecodingBufferSize = 16*1024*1024;

@@ -32,7 +32,7 @@
 }
 
 html{scroll-padding-block:1rem}
-.skip-link{position:absolute;inset-block-start:8px;inset-inline-start:8px;z-index:1000;transform:translateY(-180%);padding:12px 18px;min-height:48px;box-sizing:border-box;background:var(--surface-raised);color:var(--text);border:2px solid var(--accent-2);border-radius:12px;font-weight:700}
+.skip-link{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:1000;transform:translateY(-180%);padding:12px 18px;min-height:48px;box-sizing:border-box;background:var(--surface-raised);color:var(--text);border:2px solid var(--accent-2);border-radius:12px;font-weight:700}
 .skip-link:focus{transform:none;outline:3px solid var(--accent-2);outline-offset:3px}
 .microphone-panel{margin-block:1rem;text-align:start}
 .microphone-panel .form-grid{gap:12px}
@@ -155,7 +155,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   width:min(100%,1180px);
   min-height:100dvh;
   margin:0 auto;
-  padding:max(18px,env(safe-area-inset-top)) clamp(14px,3vw,30px) max(30px,env(safe-area-inset-bottom));
+  --page-gutter:clamp(14px,3vw,30px);
+  padding:max(18px,env(safe-area-inset-top)) max(var(--page-gutter),env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(var(--page-gutter),env(safe-area-inset-left));
   display:grid;
   grid-template-columns:minmax(0,1fr);
   align-content:start;
@@ -353,9 +354,10 @@ select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 1
 .version{text-align:center;color:var(--muted);font-size:.78rem}
 .visually-hidden{position:fixed!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
 [hidden]{display:none!important}
+@media(scripting:none){.startup-status{display:none}}
 
 @media(max-width:399px){
-  .app-shell{padding-inline:12px}
+  .app-shell{--page-gutter:12px}
   .hero-copy{padding:22px 19px}
   .hero-copy h1{font-size:3.25rem}
   .metrics{grid-template-columns:1fr}
@@ -388,7 +390,7 @@ select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 1
 }
 
 @media(min-width:1200px){
-  .app-shell{padding-inline:20px}
+  .app-shell{--page-gutter:20px}
   .home-hero{min-height:485px}
   .hero-copy{padding:62px}
 }
