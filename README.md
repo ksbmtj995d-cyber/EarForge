@@ -15,3 +15,9 @@ Le « Laboratoire musical » permet de choisir une question précise : suivre un
 ## Garder ses données et préparer une séance hors connexion
 
 EarForge s’utilise sans compte. Pour conserver votre travail, exportez séparément la progression d’oreille et les résultats de reconstruction. Si vous avez utilisé l’ancien parcours de piano, son journal peut être exporté depuis « Réglages », rubrique « Données ». Le navigateur peut effacer ses données locales. Après la première ouverture en ligne, installez EarForge depuis votre navigateur. Sur iPhone, utilisez « Partager » dans Safari, puis « Sur l’écran d’accueil ». Ouvrez ensuite EarForge en ligne depuis son icône. Pour retrouver les révisions à temps, « Rappels de séance » propose une échéance du parcours d’oreille ou un horaire choisi. Vérifiez la réception sur l’appareil avec un rappel de test ; les notifications demandent le réseau. Pour un rendez-vous dans votre calendrier, choisissez « À une heure choisie », réglez les jours et l’heure, puis utilisez « Télécharger le rendez-vous ».
+
+## Placement et accents de la batterie
+
+Le réglage « Interprétation souple » fait varier le placement et l’accent des frappes. Le métronome garde la pulsation et les cases de transcription suivent les divisions écrites. Dans « Accompagnement », « Placement de la batterie » permet d’écouter le morceau sur la grille du style ou avec les écarts d’interprétation.
+
+Les statistiques de placement et de vélocité sont dérivées du Groove MIDI Dataset de Google LLC (2019). EarForge a regroupé les observations par famille, phase métrique et élément de batterie, puis recentré chaque prise sur son placement et son niveau médians. [Jeu d’origine](https://magenta.withgoogle.com/datasets/groove) · [Licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
