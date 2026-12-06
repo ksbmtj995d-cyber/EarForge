@@ -3,7 +3,7 @@ Copyright © 2025–2026 Daniel Kuschny et les contributeurs d’alphaTab.
 Mozilla Public License 2.0.
 
 Source modifiable de cette édition, au format gzip :
-https://ksbmtj995d-cyber.github.io/EarForge/payload/scoreGuitarReader.604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb.bin
+https://ksbmtj995d-cyber.github.io/EarForge/payload/scoreGuitarReader.07f3918b4299761a790e795be4b34130abcbd7704520bc53ed2a086146c4ef4d.bin
 Décompressez ce fichier pour obtenir le JavaScript du lecteur.
 Projet d’origine :
 https://github.com/CoderLine/alphaTab/tree/9f1aa10460df1b326123d28a2222f7b20d081e61

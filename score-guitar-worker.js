@@ -1,5 +1,5 @@
 
-import {MidiUtils, ByteBuffer, Gp3To5Importer, Gp7To8Importer, GpxImporter, ImporterSettings, NotationSettings} from './score-guitar-reader.mjs';
+import {MidiUtils,ByteBuffer,Gp3To5Importer,Gp7To8Importer,GpxImporter,ImporterSettings,NotationSettings} from './score-guitar-reader.mjs';
 const ppq = 960;
 const rhythmTypes = new Map([[-4,'long'],[-2,'breve'],[1,'whole'],[2,'half'],[4,'quarter'],[8,'eighth'],[16,'16th'],[32,'32nd'],[64,'64th'],[128,'128th'],[256,'256th']]);
 const labels = {bend:'bends et pré-bends',slide:'glissés',vibrato:'vibrato',ornament:'ornements',picking:'gestes de jeu',pedal:'pédales',letRing:'laisser sonner',palmMute:'palm mute',harmonic:'timbre harmonique',grace:'notes d’agrément',tremolo:'trémolo',dead:'notes mortes',brush:'arpèges balayés',swing:'swing',tempoRamp:'rampes de tempo',dynamics:'graduations de nuance',program:'changements de son ou de mixage',fermata:'points d’orgue'};
@@ -7,9 +7,9 @@ function snap(t) {
 if (!Number.isFinite(t) || Math.abs(t-Math.round(t))>0.00001) throw new Error('Position Guitar Pro hors de la résolution prise en charge.');
 return Math.round(t);
 }
-export function readGuitar(bytes, format) {
+export function readGuitar(bytes,format) {
 if(!['GP3','GP4','GP5','GPX','GP7','GP8','GP7/8'].includes(format))throw new Error('Signature MIDI ou Guitar Pro non reconnue.');
-const reader = format==='GPX' ? new GpxImporter() : /^GP[345]$/.test(format) ? new Gp3To5Importer() : new Gp7To8Importer();
+const reader = format==='GPX' ? new GpxImporter():/^GP[345]$/.test(format) ? new Gp3To5Importer():new Gp7To8Importer();
 const importer = new ImporterSettings();
 importer.maxDecodingBufferSize = 16*1024*1024;
 reader.init(ByteBuffer.fromBuffer(bytes),{importer,notation:new NotationSettings(),display:{},player:{}});
@@ -33,7 +33,7 @@ if(m.tripletFeel)effects.add('swing');
 if(m.fermata?.size)effects.add('fermata');
 for(const a of m.tempoAutomations) {
 if (!(a.value>0) || !Number.isFinite(a.ratioPosition) || a.ratioPosition<0 || a.ratioPosition>1)throw new Error('Tempo Guitar Pro incompatible.');
-const at=tick+snap(m.calculateDuration(false)*a.ratioPosition)- (a.ratioPosition>0 ? snap(m.anacrusisOffset||0) : 0);
+const at=tick+snap(m.calculateDuration(false)*a.ratioPosition)- (a.ratioPosition>0 ? snap(m.anacrusisOffset||0):0);
 if(at<tick || at>tick+duration)throw new Error('Changement de tempo Guitar Pro hors mesure.');
 const entry={tick:at,bpm:a.value};
 if(tempos.at(-1)?.tick===at)tempos.pop();
@@ -47,7 +47,7 @@ for(const b of bars){b.repeatStart=false;b.repeatCount=0;}
 warnings.add('Voltas ou renvois Guitar Pro. Lecture dans l’ordre écrit, sans déroulement des reprises.');
 }
 const parts=score.tracks.map((track,ti)=>{
-const info=track.playbackInfo, notes=[],rest=[],harmonies=[],seen=new Set(),programAtTick=new Map([[0,info.program]]);
+const info=track.playbackInfo,notes=[],rest=[],harmonies=[],seen=new Set(),programAtTick=new Map([[0,info.program]]);
 for(const staff of track.staves)for(const bar of staff.bars)for(const voice of bar.voices)for(const beat of voice.beats){
 const at=bars[bar.index].tick+snap(beat.displayStart);
 if(beat.hasChord){
@@ -83,15 +83,40 @@ const key=[common.tick,common.voice,common.staff,id].join('/');
 if(seen.has(key) && (n.isTieOrigin||n.isTieDestination))warnings.add('Certaines liaisons entre notes à l’unisson peuvent être ambiguës.');
 seen.add(key);
 for(const [condition,label] of [[n.hasBend,'bend'],[n.slideInType||n.slideOutType,'slide'],[n.vibrato,'vibrato'],[n.ornament||n.trillValue>=0,'ornament'],[n.isLetRing,'letRing'],[n.isPalmMute,'palmMute'],[n.harmonicType,'harmonic'],[n.isDead,'dead'],[n.isHammerPullOrigin||n.isHammerPullDestination||n.isStaccato||n.accentuated,'picking']])if(condition)effects.add(label);
+const markings={};
+if(n.isStaccato||n.accentuated)markings.articulations=[...(n.isStaccato?['staccato']:[]),...(n.accentuated===2?['strong-accent']:n.accentuated===1?['accent']:[])];
+if(n.slideTarget&&n.isStringed&&n.string<=16)markings.slideStart=n.string;
+if(n.slideOrigin&&n.isStringed&&n.string<=16)markings.slideStop=n.string;
+if(n.hammerPullOrigin||n.hammerPullDestination){
+markings.hammerPull=[];
+if(n.hammerPullOrigin)markings.hammerPull.push([n.realValue>=n.hammerPullOrigin.realValue?'hammer-on':'pull-off','stop']);
+if(n.hammerPullDestination)markings.hammerPull.push([n.hammerPullDestination.realValue>=n.realValue?'hammer-on':'pull-off','start']);
+}
+if(n.hasBend&&n.bendPoints?.length){
+const points=[];
+for(const point of n.bendPoints){
+const t=point.offset/60,half=point.value/2;
+if(points.length&&points.at(-1)[0]===t)points.pop();
+points.push([t,half]);
+}
+if(points[0][0]>0)points.unshift([0,points[0][1]]);
+if(points.at(-1)[0]<1)points.push([1,points.at(-1)[1]]);
+if(!n.isTieOrigin&&!n.isTieDestination&&points.length>=2&&points.length<=129&&points.every(([t,v],i)=>Number.isFinite(t)&&t>=0&&t<=1&&Number.isFinite(v)&&Math.abs(v)<=48&&(!i||t>points[i-1][0]))){
+markings.pitchOffsets=points;
+const first=points[0][1],last=points.at(-1)[1];
+if(first===last&&points.every(p=>p[1]===first))markings.standardBend={amount:first,pre:true};
+else if(first===0&&points.every((p,i)=>!i||Math.sign(last)*(p[1]-points[i-1][1])>=0))markings.standardBend={amount:last};
+}
+}
 const adjustment=(n.accentuated===2?2:n.accentuated===1?1:0)-(n.isGhost?1:0)-(!staff.isPercussion && n.hammerPullOrigin?1:0);
-notes.push({...common,key:id,program:programAt(common.tick),channel:staff.isPercussion?9:info.primaryChannel,drum:staff.isPercussion,start:n.isTieOrigin,stop:n.isTieDestination,string:n.isStringed?staff.tuning.length+1-n.string:null,fret:n.isStringed?n.fret:null,velocity:MidiUtils.dynamicToVelocity(n.dynamics,adjustment)});
+notes.push({...common,...markings,key:id,program:programAt(common.tick),channel:staff.isPercussion?9:info.primaryChannel,drum:staff.isPercussion,start:n.isTieOrigin,stop:n.isTieDestination,string:n.isStringed?staff.tuning.length+1-n.string:null,fret:n.isStringed?n.fret:null,velocity:MidiUtils.dynamicToVelocity(n.dynamics,adjustment)});
 }
 }
 if(info.bank>0 || info.isMute || info.isSolo)effects.add('program');
 return {name:track.name||'Piste '+(ti+1),notes,rest,...(harmonies.length?{harmonies}:{})};
 });
 if (!count)throw new Error('Partition Guitar Pro sans notes jouables.');
-if(effects.size)warnings.add('Interprétation partielle de '+[...effects].map(k=>labels[k]).join(', ')+'. Les notes sont lues à leur hauteur et durée métriques.');
+if(effects.size)warnings.add('Interprétation partielle de '+[...effects].map(k=>labels[k]).join(', ')+'. Les gestes liés à deux hauteurs lisibles, les inflexions simples et les détachés peuvent être restitués.');
 return {format,ppq,title:score.title,bars,tempos,parts,warnings:[...warnings]};
 }
 if (typeof self!=='undefined' && typeof document==='undefined'){

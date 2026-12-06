@@ -40,10 +40,10 @@ return new TextDecoder('utf-8',{fatal:true}).decode(source);
 return {fetchBytes,digest,verifiedText};
 }
 const {verifiedText}=createBinaryVerifier();
-const notation={"file":"payload/scoreGuitarReader.604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb.bin","sha256":"604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb","bytes":51765,"sourceSha256":"d18c7a8c9f1556691c36ca95a62b5d535349437eb99af32f62f0f225fb766c3e","sourceBytes":258835};
+const notation={"file":"payload/scoreGuitarReader.07f3918b4299761a790e795be4b34130abcbd7704520bc53ed2a086146c4ef4d.bin","sha256":"07f3918b4299761a790e795be4b34130abcbd7704520bc53ed2a086146c4ef4d","bytes":51232,"sourceSha256":"3fd0fbfa55f63954ee85440ce28b10e3dd9cb969b3c88aa88c5212adb36991f4","sourceBytes":256059};
 const source = await verifiedText(notation,"Guitar Pro");
 const url = URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
 let reader;
-try {reader = await import(url);} finally {URL.revokeObjectURL(url); }
-const {MidiUtils, Gp3To5Importer, Gp7To8Importer, GpxImporter, ByteBuffer, ImporterSettings, NotationSettings} = reader;
-export {MidiUtils, Gp3To5Importer, Gp7To8Importer, GpxImporter, ByteBuffer, ImporterSettings, NotationSettings};
+try {reader = await import(url);} finally {URL.revokeObjectURL(url);}
+const {MidiUtils,Gp3To5Importer,Gp7To8Importer,GpxImporter,ByteBuffer,ImporterSettings,NotationSettings} = reader;
+export {MidiUtils,Gp3To5Importer,Gp7To8Importer,GpxImporter,ByteBuffer,ImporterSettings,NotationSettings};
