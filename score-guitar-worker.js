@@ -14,7 +14,7 @@ const importer = new ImporterSettings();
 importer.maxDecodingBufferSize = 16*1024*1024;
 reader.init(ByteBuffer.fromBuffer(bytes),{importer,notation:new NotationSettings(),display:{},player:{}});
 const score = reader.readScore();
-if (!score.tracks.length || score.tracks.length>64 || !score.masterBars.length || score.masterBars.length>6000) throw new Error('Nombre de parties ou de mesures Guitar Pro hors limites.');
+if (!score.tracks.length || score.tracks.length>64 || !score.masterBars.length || score.tracks.length*score.masterBars.length>50000) throw new Error('Nombre de parties ou de mesures Guitar Pro hors limites.');
 const effects = new Set(),warnings = new Set(),bars=[],tempos=[];
 let tick=0,count=0,ambiguousForm=false;
 const writtenExtent=score.masterBars.map(()=>0);
@@ -47,9 +47,19 @@ for(const b of bars){b.repeatStart=false;b.repeatCount=0;}
 warnings.add('Voltas ou renvois Guitar Pro. Lecture dans l’ordre écrit, sans déroulement des reprises.');
 }
 const parts=score.tracks.map((track,ti)=>{
-const info=track.playbackInfo, notes=[],rest=[],seen=new Set(),programAtTick=new Map([[0,info.program]]);
+const info=track.playbackInfo, notes=[],rest=[],harmonies=[],seen=new Set(),programAtTick=new Map([[0,info.program]]);
 for(const staff of track.staves)for(const bar of staff.bars)for(const voice of bar.voices)for(const beat of voice.beats){
 const at=bars[bar.index].tick+snap(beat.displayStart);
+if(beat.hasChord){
+const local=at-bars[bar.index].tick;
+if(beat.graceType||local<0||local>=bars[bar.index].duration){
+warnings.add('Un accord Guitar Pro figure sur un agrément ou à une position hors mesure. Sa position harmonique est indéterminée.');
+}else{
+const chord=beat.chord;
+harmonies.push({kind:'guitar-harmony',tick:at,staff:staff.index+1,name:chord?.name||'',
+...(chord?.strings?.some(fret=>Number.isInteger(fret)&&fret>=0)?{strings:[...chord.strings],firstFret:chord.firstFret}:{})});
+}
+}
 for(const a of beat.automations||[]){
 if(a.type===2&&Number.isInteger(a.value)&&a.value>=0&&a.value<=127)programAtTick.set(at,a.value);
 else if(a.type!==0 && !(a.type===5 && a.value===0))effects.add('program');
@@ -78,7 +88,7 @@ notes.push({...common,key:id,program:programAt(common.tick),channel:staff.isPerc
 }
 }
 if(info.bank>0 || info.isMute || info.isSolo)effects.add('program');
-return {name:track.name||'Piste '+(ti+1),notes,rest};
+return {name:track.name||'Piste '+(ti+1),notes,rest,...(harmonies.length?{harmonies}:{})};
 });
 if (!count)throw new Error('Partition Guitar Pro sans notes jouables.');
 if(effects.size)warnings.add('Interprétation partielle de '+[...effects].map(k=>labels[k]).join(', ')+'. Les notes sont lues à leur hauteur et durée métriques.');

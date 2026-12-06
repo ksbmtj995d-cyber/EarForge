@@ -40,7 +40,7 @@ return new TextDecoder('utf-8',{fatal:true}).decode(source);
 return {fetchBytes,digest,verifiedText};
 }
 const {verifiedText}=createBinaryVerifier();
-const notation={"file":"payload/scoreGuitarReader.e896991e5117e2699af62a74034ca9a102f2043a3efa8a89113144af736defd2.bin","sha256":"e896991e5117e2699af62a74034ca9a102f2043a3efa8a89113144af736defd2","bytes":51736,"sourceSha256":"fd20230217319e1bb0fc12049ef52c1fc55312ddb01aea03d8d2f32e80074a55","sourceBytes":258790};
+const notation={"file":"payload/scoreGuitarReader.604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb.bin","sha256":"604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb","bytes":51765,"sourceSha256":"d18c7a8c9f1556691c36ca95a62b5d535349437eb99af32f62f0f225fb766c3e","sourceBytes":258835};
 const source = await verifiedText(notation,"Guitar Pro");
 const url = URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
 let reader;

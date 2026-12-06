@@ -2,9 +2,9 @@ Lecteur Guitar Pro d’EarForge, dérivé d’alphaTab 1.9.0.
 Copyright © 2025–2026 Daniel Kuschny et les contributeurs d’alphaTab.
 Mozilla Public License 2.0.
 
-Source modifiable de cette édition, téléchargeable gratuitement au format gzip :
-https://raw.githubusercontent.com/ksbmtj995d-cyber/EarForge/5e3689c5bc31afeedaa510772167679c8e0f1f0b/payload/scoreGuitarReader.0605aea821dfdd222f57d2ed357614f282de6106a879e87b83945dd99269ad74.bin
-Décompressez ce fichier pour obtenir le JavaScript lisible.
+Source modifiable de cette édition, au format gzip :
+https://ksbmtj995d-cyber.github.io/EarForge/payload/scoreGuitarReader.604dcfc8da42095a1d55d7930e21b7e5e0ccf232bced390fc2534d0666d963cb.bin
+Décompressez ce fichier pour obtenir le JavaScript du lecteur.
 Projet d’origine :
 https://github.com/CoderLine/alphaTab/tree/9f1aa10460df1b326123d28a2222f7b20d081e61
 
