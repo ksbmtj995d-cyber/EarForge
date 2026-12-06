@@ -1,6 +1,6 @@
 {
-  "version": "11.79.0",
-  "build": "2026-12-05",
+  "version": "11.80.0",
+  "build": "2026-12-06",
   "channel": "public",
   "schema": "earforge.release.v2"
 }
