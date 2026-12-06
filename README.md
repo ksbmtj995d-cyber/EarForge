@@ -23,3 +23,17 @@ EarForge s’utilise sans compte. Pour conserver votre travail, exportez sépar�
 Le réglage « Interprétation souple » fait varier le placement et l’accent des frappes. Le métronome garde la pulsation et les cases de transcription suivent les divisions écrites. Dans « Accompagnement », « Placement de la batterie » permet d’écouter le morceau sur la grille du style ou avec les écarts d’interprétation.
 
 Les statistiques de placement et de vélocité sont dérivées du Groove MIDI Dataset de Google LLC (2019). EarForge a regroupé les observations par famille, phase métrique et élément de batterie, puis recentré chaque prise sur son placement et son niveau médians. [Jeu d’origine](https://magenta.withgoogle.com/datasets/groove) · [Licence Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Accompagner une partition entière et emporter le son
+
+Dans Accompagnement, importez la partition puis activez « Accompagner toute la partition ». Vous pouvez choisir un style ou éditer les accords. Le morceau réunit les voix importées et les nouveaux instruments. Dans le lecteur, « Partie au premier plan » permet de suivre un pupitre en gardant l’ensemble audible.
+
+« Exporter en MP3 » utilise les instruments locaux. Le téléchargement produit un MP3 stéréo à 44,1 kHz et 192 kbit/s. À l’accueil, « Séance libre en MP3 » permet de choisir un exercice et le délai de réponse. Ces séances sont indépendantes du niveau et des résultats du parcours.
+
+Dans « Séance Mains libres à l’oreille », « Générer le MP3 de cette séance Mains libres » reprend les réglages de la séance. Après installation sur smartphone, attendez « EarForge est prête à fonctionner hors connexion sur cet appareil. » avant de couper la connexion. Le calcul musical et l’encodage s’effectuent sur l’appareil.
+
+## Références musicales des nouvelles générations
+
+Les profils de phrasé ont été estimés sur des statistiques d’attaques, de silences et d’intervalles. Parmi les sources figurent PDMX (Long et coll.), POP909 (Wang et coll.), la Weimar Jazz Database, OpenScore String Quartets, le Lakh MIDI Dataset (Colin Raffel) et les transcriptions TheoryTab publiées avec Sheet Sage (Hooktheory et les contributeurs). Les études de forme utilisent les annotations de Dai et coll. et de SALAMI. Les trois cycles de derbouka ont été comparés aux démonstrations de Faisal Zedan pour MaqamWorld, le jeu de qraqeb à un enregistrement gnawa conservé par le CNRS. Le guide de qualification précise la provenance, le nombre d’œuvres, les méthodes et les limites pour chaque style. L’application embarque des coefficients et des instruments synthétiques. Les enregistrements et partitions des corpus restent chez leurs éditeurs.
+
+[PDMX](https://zenodo.org/records/15571083) · [POP909](https://github.com/music-x-lab/POP909-Dataset) · [Weimar Jazz Database](https://jazzomat.hfm-weimar.de/dbformat/dboverview.html) · [OpenScore](https://github.com/OpenScore/StringQuartets) · [Lakh MIDI](https://colinraffel.com/projects/lmd/) · [Sheet Sage et conditions des annotations](https://github.com/chrisdonahue/sheetsage) · [SALAMI](https://github.com/DDMAL/salami-data-public) · [MaqamWorld](https://www.maqamworld.com/en/iqaa.php)

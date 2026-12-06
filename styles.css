@@ -599,3 +599,8 @@ html[data-visual-route^="lab"] .lab-tool{border-bottom:4px solid color-mix(in sr
 
 textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid var(--accent-2);outline-offset:4px}
 @media(forced-colors:active){textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid Highlight}}
+
+.accompaniment-group{margin-block:.75rem;padding:.5rem 1rem;border:1px solid var(--line);border-radius:12px;min-width:0}
+.accompaniment-group>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
+.accompaniment-group:not([open])>:not(summary){display:none}
+.accompaniment-group[open]>summary{margin-bottom:.5rem}
