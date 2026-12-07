@@ -58,6 +58,7 @@ def main():
     output=a.output.resolve()
     output.mkdir(parents=True,exist_ok=True)
     done=Event()
+    opened=Event()
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self,*args,**kwargs):
             super().__init__(*args,directory=str(site),**kwargs)
@@ -65,6 +66,7 @@ def main():
             if urlsplit(self.path).path!='/qa/open':
                 return super().do_GET()
             self.send_response(200);self.send_header('Content-type','text/html; charset=utf-8');self.end_headers();self.wfile.write(HARNESS.encode())
+            opened.set()
         def do_POST(self):
             name={'/qa/step':'step','/qa/result':'result.json','/qa/audio':'seance.mp3'}.get(self.path)
             n=int(self.headers.get('Content-Length','0'))
@@ -90,7 +92,16 @@ def main():
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
     Thread(target=server.serve_forever,daemon=True).start()
     try:
-        subprocess.run(['xcrun','simctl','openurl',udid,f'http://127.0.0.1:{server.server_port}/qa/open'],check=True)
+        url=f'http://127.0.0.1:{server.server_port}/qa/open'
+        for attempt in range(1,4):
+            if opened.is_set():
+                break
+            proc=subprocess.run(['xcrun','simctl','openurl',udid,url],check=False)
+            print('Ouverture Safari',attempt,'code simctl',proc.returncode,flush=True)
+            if opened.wait(25):
+                break
+        else:
+            raise RuntimeError('Aucune requête HTTP de Mobile Safari après trois ouvertures')
         if not done.wait(510):
             subprocess.run(['xcrun','simctl','io',udid,'screenshot',str(output/'timeout.png')],check=False)
             raise RuntimeError('Safari n’a pas rendu de résultat avant échéance')
