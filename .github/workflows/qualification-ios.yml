@@ -1,0 +1,22 @@
+name: Vérifier la séance vocale dans Safari iOS
+on:
+  push:
+    branches: [qualification-ios-11-95]
+permissions:
+  contents: read
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          path: qualification
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - name: Exécuter la séance publiée sur le simulateur Apple
+        run: python3 qualification/qualification/safari.py site "$RUNNER_TEMP/earforge-safari"
