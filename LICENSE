@@ -39,3 +39,14 @@ Fabien Lévy, Joshua Fineberg et Yan Maresz, 2020. Mesures spectrales adaptées.
 https://doi.org/10.5281/zenodo.3685367
 Creative Commons Attribution 4.0 International.
 https://creativecommons.org/licenses/by/4.0/
+
+Baroque harmonic statistics (BCMH).
+The aggregated counts in the baroque property of harmony-statistics.js were adapted
+from the Bach Chorales Melody-Harmony Corpus, MusicCogCompLab, CC BY 4.0.
+Sears, D. R. W., Verbeten, J. E., & Percival, H. M. (2023). Does order matter?
+Harmonic priming effects for scrambled tonal chord sequences.
+Journal of Experimental Psychology: Human Perception and Performance.
+https://doi.org/10.1037/xhp0001103
+Corpus: https://github.com/MusicCogCompLab/BCMH/tree/97dfc249b90a8739457d83a2702644173c7eb4a8
+License: https://creativecommons.org/licenses/by/4.0/
+EarForge computed mode-relative transition and inversion counts from the reductions.
