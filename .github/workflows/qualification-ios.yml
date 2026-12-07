@@ -15,8 +15,22 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: gh-pages
+          ref: qualification-ios-payload-11-95
           path: site
           persist-credentials: false
       - name: Exécuter la séance publiée sur le simulateur Apple
         run: python3 qualification/qualification/safari.py site "$RUNNER_TEMP/earforge-safari"
+      - name: Contrôler le commit et lire le MP3 avec Core Audio
+        env:
+          EARFORGE_DEPLOYMENT: 1348d4342ba59e401ac7f97d047c0514ee6137b6
+        run: |
+          test "$(git -C site rev-parse HEAD)" = "$EARFORGE_DEPLOYMENT"
+          afinfo "$RUNNER_TEMP/earforge-safari/seance.mp3" | tee "$RUNNER_TEMP/earforge-safari/core-audio.txt"
+          shasum -a 256 "$RUNNER_TEMP/earforge-safari/seance.mp3"
+      - name: Garder le MP3 et les mesures du simulateur
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: EarForge-Safari-iOS-11.95-prepublication
+          path: ${{ runner.temp }}/earforge-safari/
+          if-no-files-found: error
+          retention-days: 7
