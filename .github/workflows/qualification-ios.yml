@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: qualification-ios-payload-11-95
+          ref: gh-pages
           path: site
           persist-credentials: false
       - name: Exécuter la séance publiée sur le simulateur Apple
@@ -30,7 +30,7 @@ jobs:
       - name: Garder le MP3 et les mesures du simulateur
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: EarForge-Safari-iOS-11.95-prepublication
+          name: EarForge-Safari-iOS-11.95
           path: ${{ runner.temp }}/earforge-safari/
           if-no-files-found: error
           retention-days: 7
