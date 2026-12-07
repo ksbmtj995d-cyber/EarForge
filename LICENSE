@@ -50,3 +50,19 @@ https://doi.org/10.1037/xhp0001103
 Corpus: https://github.com/MusicCogCompLab/BCMH/tree/97dfc249b90a8739457d83a2702644173c7eb4a8
 License: https://creativecommons.org/licenses/by/4.0/
 EarForge computed mode-relative transition and inversion counts from the reductions.
+
+Statistiques d'arrangement et de forme
+McGill Billboard Project, version 2.0. J. A. Burgoyne, J. Wild et I. Fujinaga,
+« An Expert Ground Truth Set for Audio Chord Recognition and Music Analysis »
+(ISMIR, 2011). Annotations sous CC0.
+https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/
+
+Rock Corpus, Trevor de Clercq, David Temperley et collaborateurs.
+Statistiques agrégées de transcriptions mélodiques.
+https://rockcorpus.midside.com/
+
+Weimar Jazz Database, Jazzomat Research Project, Hochschule für Musik
+Franz Liszt Weimar. Les fréquences d'intervalles et d'accords ont été
+calculées à partir des transcriptions de solos. Base originale sous ODbL 1.0.
+https://jazzomat.hfm-weimar.de/download/download.html
+https://opendatacommons.org/licenses/odbl/1-0/

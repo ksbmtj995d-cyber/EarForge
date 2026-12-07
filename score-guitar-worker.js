@@ -82,8 +82,9 @@ if(!Number.isInteger(id) || id<0 || id>127)throw new Error('Hauteur Guitar Pro h
 const key=[common.tick,common.voice,common.staff,id].join('/');
 if(seen.has(key) && (n.isTieOrigin||n.isTieDestination))warnings.add('Certaines liaisons entre notes à l’unisson peuvent être ambiguës.');
 seen.add(key);
-for(const [condition,label] of [[n.hasBend,'bend'],[n.slideInType||n.slideOutType,'slide'],[n.vibrato,'vibrato'],[n.ornament||n.trillValue>=0,'ornament'],[n.isLetRing,'letRing'],[n.isPalmMute,'palmMute'],[n.harmonicType,'harmonic'],[n.isDead,'dead'],[n.isHammerPullOrigin||n.isHammerPullDestination||n.isStaccato||n.accentuated,'picking']])if(condition)effects.add(label);
+for(const [condition,label] of [[n.hasBend,'bend'],[n.slideInType||n.slideOutType,'slide'],[n.vibrato,'vibrato'],[n.ornament||n.trillValue>=0,'ornament'],[n.isLetRing,'letRing'],[n.isPalmMute&&(staff.isPercussion||programAt(common.tick)<24||programAt(common.tick)>31),'palmMute'],[n.harmonicType,'harmonic'],[n.isDead,'dead'],[n.isHammerPullOrigin||n.isHammerPullDestination||n.isStaccato||n.accentuated,'picking']])if(condition)effects.add(label);
 const markings={};
+if(n.isPalmMute&&!staff.isPercussion)markings.palmMute=true;
 if(n.isStaccato||n.accentuated)markings.articulations=[...(n.isStaccato?['staccato']:[]),...(n.accentuated===2?['strong-accent']:n.accentuated===1?['accent']:[])];
 if(n.slideTarget&&n.isStringed&&n.string<=16)markings.slideStart=n.string;
 if(n.slideOrigin&&n.isStringed&&n.string<=16)markings.slideStop=n.string;
