@@ -57,6 +57,15 @@ McGill Billboard Project, version 2.0. J. A. Burgoyne, J. Wild et I. Fujinaga,
 (ISMIR, 2011). Annotations sous CC0.
 https://ddmal.ca/research/The_McGill_Billboard_Project_(Chord_Analysis_Dataset)/
 
+CoCoPops Billboard, édition 0958afa6fc50f24639f10ec90b55f2dd8eb7ddf4.
+Nat Condit-Schultz et Claire Arthur, Computational and Cognitive Musicology Lab,
+Georgia Tech Center for Music Technology. Une partie des données provient du
+McGill Billboard Project. Le jeu de données est diffusé sous CC BY-NC 4.0.
+EarForge a calculé les fréquences conjointes de retour ou de variation de la
+mélodie et des accords par mesure dans les couplets et les refrains.
+https://ccml.gtcmt.gatech.edu/
+https://creativecommons.org/licenses/by-nc/4.0/
+
 Rock Corpus, Trevor de Clercq, David Temperley et collaborateurs.
 Statistiques agrégées de transcriptions mélodiques.
 https://rockcorpus.midside.com/

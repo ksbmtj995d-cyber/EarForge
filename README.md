@@ -26,6 +26,8 @@ Le réglage « Interprétation souple » fait varier le placement et l’accent 
 
 Dans Accompagnement, importez la partition puis activez « Accompagner toute la partition ». Vous pouvez choisir un style ou éditer les accords. Le morceau réunit les voix importées et les nouveaux instruments. Dans le lecteur, « Partie au premier plan » permet de suivre un pupitre en gardant l’ensemble audible.
 
+Dans « Pupitre, ordre de lecture et répétitions », choisissez les mesures à travailler et le nombre de passages. Le MP3 reprend ce passage avec toutes les parties. Le projet enregistre votre réglage de pratique, et le fichier MusicXML conserve la partition entière. Dans l’arrangeur, « Travailler un passage ou un solo » permet aussi de régler le nombre de passages. Le décompte se joue une fois au départ. Cochez « Lecture en boucle » pour continuer à jouer jusqu’à l’arrêt.
+
 « Exporter en MP3 » utilise les instruments locaux. Le téléchargement produit un MP3 stéréo à 44,1 kHz et 192 kbit/s. À l’accueil, « Séance libre en MP3 » permet de choisir un exercice et le délai de réponse. Ces séances sont indépendantes du niveau et des résultats du parcours.
 
 Dans « Séance Mains libres à l’oreille », « Générer le MP3 de cette séance Mains libres » reprend les réglages de la séance. Après installation sur smartphone, attendez « EarForge est prête à fonctionner hors connexion sur cet appareil. » avant de couper la connexion. Le calcul musical et l’encodage s’effectuent sur l’appareil.
@@ -33,6 +35,9 @@ Dans « Séance Mains libres à l’oreille », « Générer le MP3 de cette sé
 Dans un morceau, les instruments gardent leur position dans la stéréo. Le niveau et la réverbération suivent chaque partie. Les changements d’ambiance se retrouvent en lecture et dans le MP3. Pour réécouter le fichier enregistré, utilisez le lecteur qui apparaît après l’export.
 
 ## Génération des accompagnements
+
+Dans les styles pop, rock, R&B, soul et country, un couplet ou un refrain qui revient peut conserver ses notes et ses accords, ou varier l’un ou l’autre par mesure. Ces proportions viennent de relevés CoCoPops Billboard. Pour comparer deux propositions, gardez le même style et la même forme. Enregistrez le projet pour retrouver exactement celle que vous préférez. La polka propose désormais deux temps par mesure.
+
 
 La graine commande aussi les durées de basse et les entrées des pupitres. En son cubain, écoutez le passage du bongó à la cloche au montuno. En bossa nova, le cercle de caisse claire tient la pulsation. En samba, les frappes du surdo, du tamborim, du repique et de la caixa ont chacune leur rôle. Dans les nouvelles biguines, le ti-bwa alterne les trois accents graves avec deux réponses plus aiguës sur les cellules à cinq coups. Le projet conserve son numéro de génération à la réouverture.
 
