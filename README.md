@@ -31,3 +31,9 @@ Dans Accompagnement, importez la partition puis activez « Accompagner toute la 
 Dans « Séance Mains libres à l’oreille », « Générer le MP3 de cette séance Mains libres » reprend les réglages de la séance. Après installation sur smartphone, attendez « EarForge est prête à fonctionner hors connexion sur cet appareil. » avant de couper la connexion. Le calcul musical et l’encodage s’effectuent sur l’appareil.
 
 Dans un morceau, les instruments gardent leur position dans la stéréo. Le niveau et la réverbération suivent chaque partie. Les changements d’ambiance se retrouvent en lecture et dans le MP3. Pour réécouter le fichier enregistré, utilisez le lecteur qui apparaît après l’export.
+
+## Génération des accompagnements
+
+La graine commande aussi les durées de basse et les entrées des pupitres. En son cubain, écoutez le passage du bongó à la cloche au montuno. En bossa nova, le cercle de caisse claire tient la pulsation. En samba, les frappes du surdo, du tamborim, du repique et de la caixa ont chacune leur rôle. Dans les nouvelles biguines, le ti-bwa alterne les trois accents graves avec deux réponses plus aiguës sur les cellules à cinq coups. Le projet conserve son numéro de génération à la réouverture.
+
+Pour une première ouverture sur un ordinateur sans accès à Internet, utilisez le paquet hors ligne et son fichier DEMARRER.txt. Sur un appareil où le site est déjà installé, attendez la fin de la mise en cache avant de couper la connexion.

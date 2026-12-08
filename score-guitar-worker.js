@@ -114,7 +114,12 @@ notes.push({...common,...markings,key:id,program:programAt(common.tick),channel:
 }
 }
 if(info.bank>0 || info.isMute || info.isSolo)effects.add('program');
-return {name:track.name||'Piste '+(ti+1),notes,rest,...(harmonies.length?{harmonies}:{})};
+const stringStaves=track.staves.flatMap((staff,index)=>{
+if(staff.isPercussion || !staff.tuning.length)return [];
+return [{number:index+1,open:[...staff.tuning],capo:staff.capo||0,
+tablatureOnly:staff.showTablature && !staff.showStandardNotation}];
+});
+return {name:track.name||'Piste '+(ti+1),notes,rest,...(stringStaves.length?{stringStaves}:{}),...(harmonies.length?{harmonies}:{})};
 });
 if (!count)throw new Error('Partition Guitar Pro sans notes jouables.');
 if(effects.size)warnings.add('Interprétation partielle de '+[...effects].map(k=>labels[k]).join(', ')+'. Les gestes liés à deux hauteurs lisibles, les inflexions simples et les détachés peuvent être restitués.');
