@@ -66,6 +66,20 @@ mélodie et des accords par mesure dans les couplets et les refrains.
 https://ccml.gtcmt.gatech.edu/
 https://creativecommons.org/licenses/by-nc/4.0/
 
+Sonorités des ensembles, génération 33. Digital and Cognitive Musicology Lab,
+EPFL, Distant Listening Corpus. Distribution des
+hauteurs et du registre grave par qualité d’accord, calculée sur les annotations
+de sonates pour piano de Beethoven et Mozart. Les sonates en trio de Corelli
+et les quatuors de Pleyel ont servi à vérifier le transfert entre formations.
+Sources d’annotations et fréquences dérivées : CC BY-NC-SA 4.0.
+https://github.com/DCMLab/beethoven_piano_sonatas
+https://github.com/DCMLab/mozart_piano_sonatas
+https://github.com/DCMLab/corelli
+https://github.com/DCMLab/pleyel_quartets
+https://doi.org/10.18061/emr.v18i1.8903
+https://doi.org/10.1038/s41597-025-04976-z
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
 Rock Corpus, Trevor de Clercq, David Temperley et collaborateurs.
 Statistiques agrégées de transcriptions mélodiques.
 https://rockcorpus.midside.com/
@@ -379,3 +393,15 @@ EarForge implements the oscillator rendering, band limit, response to gestures, 
    See the License for the specific language governing permissions and
    limitations under the License.
 
+
+Distribution des fins de parties reprises dans les polkas en 2/4
+Le tableau aggregate.polkaEndings est dérivé des transcriptions des contributeurs de The Session, édition historique de décembre 2024 publiée par Jeremy Keith.
+https://github.com/adactio/TheSession-data/tree/9165113d2f4d4c118d81aa128fb50ffdddaa8b70
+Les données de cette édition et la table dérivée sont disponibles sous l’Open Database License 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+Les contrôles externes emploient le recueil de polkas de Henrik Norbeck. EarForge distribue les fréquences agrégées seules.
+
+Guitare acoustique à cordes acier et percussions de friction, génération 33
+Les écarts de spectre par nuance et par corde ont été confrontés aux notes de guitare acier de Meta Open Sound (CC0) et à GuitarSet, cité plus haut. La distribution contient les paramètres synthétiques.
+https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681
+Les enveloppes du frottoir ont été évaluées sur le jeu de Nathan Williams Jr. documenté par le National Park Service. Les parties de reco-reco ont été comparées à des gestes du Brazilian Rhythmic Instruments Dataset (BRID). Les sons de ces interprétations ne sont pas redistribués.

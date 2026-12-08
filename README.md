@@ -4,6 +4,12 @@ Pour commencer, ouvrez « Séance du jour », écoutez l’exemple, puis choisis
 
 « Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix manque, le texte reste affiché et la musique démarre. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Ce mode s’arrête si la voix ne fonctionne pas. Si la voix s’interrompt, le bilan conserve les écoutes dont la réponse a été annoncée en entier. Arrêter avant la première réponse complète laisse le compteur de séances inchangé.
 
+## Entendre les changements de la 11.101
+
+Dans Accompagnement, composez une polka en 2/4 avec deux thèmes de huit mesures. Rejouez le morceau avec la même graine pour entendre la même reprise. En renouvelant la graine, certaines reprises conservent leur fin et d’autres changent une ou plusieurs des quatre dernières mesures. Cela fonctionne avec la mélodie instrumentale et le guide de chant.
+
+Sur une partition entière dépourvue de symboles d’accords, le calcul tient compte des voix qui se prolongent et de la basse. Les accords fournis par la partition et vos corrections gardent la priorité. Le lecteur reconnaît aussi les instruments de friction désignés dans le MusicXML et la corde indiquée pour une guitare acoustique acier. Pour une partie de guitare acier générée, le moteur choisit une corde jouable pour les notes éligibles sans doigté explicite. Une transposition de pratique qui rend la corde écrite impossible est signalée à la lecture. Le pupitre permet de borner le passage à travailler et d’en choisir le nombre de lectures avant l’export MP3.
+
 ## Pratiquer depuis « Plus »
 
 Pour travailler un rythme, écoutez puis reproduisez les modèles de « Dictée rythmique » à la voix, sur un instrument ou par un geste. Dans le module de chant, choisissez vos notes la plus grave et la plus aiguë. « Démarrer l’entraînement » joue le premier exercice. « Enchaîner les blocs » lance la suite de la séance automatiquement. Vous pouvez également rejouer un bloc ou avancer à la main. Dès la préparation et pendant les exercices, « Exporter toute la séance en MP3 » enregistre le programme annoncé avec ses décomptes, son accompagnement et le tempo de chaque bloc. Au retour, « Séance que vous venez de terminer » permet de récupérer le même programme. « Lire la consigne » permet de l’entendre à la demande. Le microphone facultatif permet de suivre vos notes. Le traitement se fait sur votre appareil.
