@@ -405,3 +405,8 @@ Guitare acoustique à cordes acier et percussions de friction, génération 33
 Les écarts de spectre par nuance et par corde ont été confrontés aux notes de guitare acier de Meta Open Sound (CC0) et à GuitarSet, cité plus haut. La distribution contient les paramètres synthétiques.
 https://github.com/facebookincubator/Meta-open-sound/tree/514c926efecdb3c7812bf00eedf8e5c8d61dd681
 Les enveloppes du frottoir ont été évaluées sur le jeu de Nathan Williams Jr. documenté par le National Park Service. Les parties de reco-reco ont été comparées à des gestes du Brazilian Rhythmic Instruments Dataset (BRID). Les sons de ces interprétations ne sont pas redistribués.
+
+Fins de batterie et de basse pop et rock, génération 34
+Les fréquences conjointes d’arrêts, densités et familles de frappes proviennent de transcriptions du Lakh MIDI Dataset, compilé par Colin Raffel. Les titres et artistes du répertoire pop et rock ont été rapprochés des références Discogs. La table distribuée contient des statistiques agrégées.
+https://colinraffel.com/projects/lmd/
+https://huggingface.co/datasets/projectlosangeles/lakh-clean-midi-genres/tree/ce55c76b2eaf32d2ecab3238490caead398d8293
