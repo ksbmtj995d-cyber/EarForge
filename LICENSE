@@ -51,6 +51,19 @@ Corpus: https://github.com/MusicCogCompLab/BCMH/tree/97dfc249b90a8739457d83a2702
 License: https://creativecommons.org/licenses/by/4.0/
 EarForge computed mode-relative transition and inversion counts from the reductions.
 
+Cadences de chorals à quatre voix, génération 35.
+Les fréquences agrègent les deux accords terminaux et le mouvement du soprano
+dans les tables de notes de Johann Sebastian Bach – The Chorales, DCMLab,
+édition b8169ca06d9e183c59f317cce3b3b1e369f70d78, CC0 1.0.
+Les hauteurs terminales ont été recoupées avec la transcription numérique de
+Craig Stuart Sapp, A digital edition of 370 J.S. Bach Chorales, © 2009,
+édition 5010adee06e7ca977f25d1ab48d61e76e5065d29, CC BY-NC-SA 4.0.
+La ressource distribuée contient les décomptes de transitions.
+https://github.com/DCMLab/bach_chorales
+https://github.com/craigsapp/bach-370-chorales
+https://creativecommons.org/publicdomain/zero/1.0/
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
 Statistiques d'arrangement et de forme
 McGill Billboard Project, version 2.0. J. A. Burgoyne, J. Wild et I. Fujinaga,
 « An Expert Ground Truth Set for Audio Chord Recognition and Music Analysis »
@@ -410,3 +423,22 @@ Fins de batterie et de basse pop et rock, génération 34
 Les fréquences conjointes d’arrêts, densités et familles de frappes proviennent de transcriptions du Lakh MIDI Dataset, compilé par Colin Raffel. Les titres et artistes du répertoire pop et rock ont été rapprochés des références Discogs. La table distribuée contient des statistiques agrégées.
 https://colinraffel.com/projects/lmd/
 https://huggingface.co/datasets/projectlosangeles/lakh-clean-midi-genres/tree/ce55c76b2eaf32d2ecab3238490caead398d8293
+
+Récurrences de sections et timbres, génération 35
+Les coefficients de retour des fonctions musicales proviennent des annotations CoCoPops et McGill Billboard. Ils ont été contrôlés avec SALAMI et Harmonix.
+https://github.com/Computational-Cognitive-Musicology-Lab/CoCoPops
+https://github.com/DDMAL/salami-data-public
+https://github.com/urinieto/harmonixset
+Les modèles de shakers et de balafon ont été comparés aux enregistrements de la Versilian Community Sample Library de Versilian Studios.
+https://github.com/sgossner/VCSL
+
+Jazz Audio-Aligned Harmony Dataset (JAAH), Vsevolod Eremenko, Emir Demirel,
+Baris Bozkurt et Xavier Serra, Music Technology Group, Universitat Pompeu
+Fabra, 2018. La table jazzEndings de la génération 36 est une adaptation
+statistique de la base sous CC BY-NC-SA 4.0 et est fournie sous cette
+même licence. Elle regroupe les couleurs d’accord, les degrés chromatiques
+relatifs et les durées des préparations de 43 fins de prestations en majeur à
+4/4. Les symboles ont été réduits au vocabulaire joué par l’application.
+https://doi.org/10.5281/zenodo.1290737
+https://github.com/MTG/JAAH/tree/6fec3f6dd1d60c21cf9af855ea173be38e6d7243
+https://creativecommons.org/licenses/by-nc-sa/4.0/

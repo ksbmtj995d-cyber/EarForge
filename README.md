@@ -4,6 +4,18 @@ Pour commencer, ouvrez « Séance du jour », écoutez l’exemple, puis choisis
 
 « Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix manque, le texte reste affiché et la musique démarre. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Ce mode s’arrête si la voix ne fonctionne pas. Si la voix s’interrompt, le bilan conserve les écoutes dont la réponse a été annoncée en entier. Arrêter avant la première réponse complète laisse le compteur de séances inchangé.
 
+## Écouter les changements de la 11.103
+
+Les nouveaux morceaux de l’arrangeur, de l’Harmonizer et du chant préparent leur balance et leur égalisation avec leurs notes. Quand plusieurs pupitres occupent le même registre, l’accompagnement laisse de la place à la ligne principale. Les projets enregistrent ce mix ; la partition MusicXML le transmet à la lecture. Une modification de la musique prépare un nouveau mix adapté à cette version.
+
+L’export MP3 encode le son ainsi préparé. Pour entendre une autre balance, modifiez le morceau avant de l’exporter. Le niveau annoncé à la fin décrit le fichier ; ce n’est pas une seconde opération de mixage.
+
+Dans Accompagnement, choisissez une chanson pop, la forme automatique et une graine. Écoutez comment reviennent les couplets et les refrains à l’approche de la fin. Notez la graine avant de la changer pour retrouver votre première version. Le module de chant tient également compte des sections déjà entendues.
+
+Dans un accompagnement amplifié ou électronique, écoutez la basse quand la grosse caisse entre, puis quand elle se tait. Le grave de la basse se dégage le temps de la frappe. Dans les kits latins, le placement et la réverbération suivent l’instrument joué. Un güiro garde sa place quand la partition le désigne directement ou utilise la touche du kit qui le commande.
+
+Pour comparer les frappes douces et fortes, essayez le balafon, puis les shakers. Sur une note tenue au dulcimer, écoutez les battements des cordes.
+
 ## Pratiquer une partition avec la 11.102
 
 Dans Plus, ouvrez Accompagnement, importez le MIDI ou le MusicXML et choisissez « Accompagner toute la partition ». L’harmoniseur aligne ses propositions sur les notes à leur position dans la mesure. La rubrique « Lire la grille de l’accompagnement » annonce aussi les fondamentales isolées.
@@ -51,7 +63,21 @@ Dans « Séance Mains libres à l’oreille », « Générer le MP3 de cette sé
 
 Dans un morceau, les instruments gardent leur position dans la stéréo. Le niveau et la réverbération suivent chaque partie. Les changements d’ambiance se retrouvent en lecture et dans le MP3. Pour réécouter le fichier enregistré, utilisez le lecteur qui apparaît après l’export.
 
+Le MP3 reprend le mixage du morceau. Après sa création, EarForge vérifie le son décodé et affiche sa sonie intégrée et son pic vrai estimé. Ces mesures décrivent le fichier créé ; elles ne modifient pas les niveaux du morceau.
+
+## Mix préparé du morceau
+
+Les nouveaux accompagnements, les mélodies harmonisées et les morceaux à chanter préparent leur balance avant l’écoute. L’accompagnement laisse de la place au registre de la mélodie et au grave de la basse ; plusieurs pupitres de soutien jouant le même instrument peuvent occuper des positions distinctes. Les contrastes de nuances sont conservés et un panoramique écrit reste prioritaire. Les percussions gardent le placement et les réglages acoustiques de leur kit et de leurs gestes.
+
+Le projet JSON et la partition MusicXML accompagnée conservent ces réglages. Un extrait, une répétition ou une bande sans guide reprend la balance préparée avec l’ensemble. Une transposition ou une adaptation de la phrase qui change son registre ou ses durées prépare un nouvel équilibre. À la reprise d’un morceau à chanter, EarForge restaure le mix lorsque la sauvegarde correspond au morceau. Si EarForge demande une nouvelle préparation, choisissez « Préparer à nouveau le mixage ». En chant, cette action reprend le morceau, la phrase choisie et les réglages. Dans Accompagnement, elle recalcule la balance du projet.
+
 ## Génération des accompagnements
+
+Pour composer une pièce de 152 mesures, ouvrez les réglages de structure, choisissez « Forme continue », puis réglez « Longueur, en mesures » sur 152. Le menu des sections annonce leurs positions. Dans le chant, « Longueur en mesures, facultative » permet de choisir la durée du morceau à retrouver lors de la reprise. La forme blues contient ses trois grilles de douze mesures avec une introduction et une coda. Pour une structure personnelle, indiquez directement la durée de chaque section.
+
+Dans « Accompagnement », choisissez « Harmoniser ma mélodie ». Si une phrase de plusieurs mesures revient avec les mêmes notes, durées et silences, « Section à travailler » vous permet de retrouver ses occurrences sous le même nom. Par exemple, si un thème de trois mesures revient après un passage différent, vous pouvez écouter le premier thème, le passage, puis le retour du thème. La basse, les accords et, selon le style, les percussions peuvent marquer ces trois entrées différemment.
+
+En style baroque à 3/4 ou 4/4, essayez « Composer une coda » sur une partition en mineur. À la fin, écoutez la tierce de la tonique. Elle peut devenir majeure, comme dans les chorals de Bach. Les deux accords et le mouvement de la voix supérieure dépendent de la graine. Sur une mélodie fournie, une cadence automatique tient compte des dernières notes chantées. Si vous voulez entendre un accord particulier, indiquez-le dans votre grille.
 
 Dans les styles pop, rock, R&B, soul et country, un couplet ou un refrain qui revient peut conserver ses notes et ses accords, ou varier l’un ou l’autre par mesure. Ces proportions viennent de relevés CoCoPops Billboard. Pour comparer deux propositions, gardez le même style et la même forme. Enregistrez le projet pour retrouver exactement celle que vous préférez. La polka propose désormais deux temps par mesure.
 
@@ -59,3 +85,22 @@ Dans les styles pop, rock, R&B, soul et country, un couplet ou un refrain qui re
 La graine commande aussi les durées de basse et les entrées des pupitres. En son cubain, écoutez le passage du bongó à la cloche au montuno. En bossa nova, le cercle de caisse claire tient la pulsation. En samba, les frappes du surdo, du tamborim, du repique et de la caixa ont chacune leur rôle. Dans les nouvelles biguines, le ti-bwa alterne les trois accents graves avec deux réponses plus aiguës sur les cellules à cinq coups. Le projet conserve son numéro de génération à la réouverture.
 
 Pour une première ouverture sur un ordinateur sans accès à Internet, utilisez le paquet hors ligne et son fichier DEMARRER.txt. Sur un appareil où le site est déjà installé, attendez la fin de la mise en cache avant de couper la connexion.
+
+En style Jazz, les nouveaux morceaux en majeur et en mineur peuvent faire entrer
+l’accord de préparation pendant l’avant-dernière mesure. « Composer une coda »
+adapte cette entrée à la durée de la mesure : par exemple, une préparation à
+la moitié de la mesure entre après un temps et demi à 3/4. Les relations
+harmoniques et les proportions de durée viennent de fins de prestations
+annotées dans JAAH. Le transfert à une autre métrique conserve ces proportions.
+
+La composition conserve la fondamentale de son arrivée, y compris si cette
+arrivée est ouverte. Sa couleur peut porter une sixte ou une septième selon
+le contexte. La graine permet de retrouver la proposition et la partition
+MusicXML garde les positions exactes. Dans un chant généré, l’accompagnement
+reprend ces choix. Sur une mélodie personnelle, l’Harmonizer en cadence
+automatique conserve les notes tenues, les fondamentales retenues et les
+accords imposés. Les projets antérieurs gardent leur numéro de génération.
+
+## Explorer les instruments et les percussions
+
+Dans « Plus », ouvrez « Instruments et percussions ». Le menu « Explorer » propose les instruments à hauteur déterminée, les 28 kits, ou tous les sons de percussion classés par famille. Choisissez l’instrument ou l’élément, puis le geste ; pour les instruments mélodiques, réglez aussi la hauteur. Vous pouvez comparer une note isolée, trois forces, quatre répétitions et, pour les percussions, un roulement. Les menus se parcourent avec les flèches ; Tab rejoint « Écouter cet exemple », « Écouter une autre frappe » et « Arrêter le son », activables par Entrée ou Espace. « Lire la description » énonce le choix avec une voix locale disponible. « Exporter en MP3 » enregistre le même exemple. Le retour à « Plus » arrête l’écoute.

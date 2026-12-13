@@ -75,6 +75,9 @@ if(local<0 || duration<=0 || local+duration>bars[bar.index].duration)throw new E
 const common={tick:bars[bar.index].tick+local,duration,voice:voice.index+1,staff:staff.index+1,type:rhythmTypes.get(beat.duration),dots:beat.dots||0,tuplet:beat.tupletNumerator>0?[beat.tupletNumerator,beat.tupletDenominator]:null};
 if(beat.isRest){rest.push(common);continue;}
 for(const [condition,label] of [[beat.isLetRing,'letRing'],[beat.isPalmMute,'palmMute'],[beat.whammyBarType||beat.vibrato,'vibrato'],[beat.brushType,'brush'],[beat.tremoloPicking,'tremolo'],[beat.tap||beat.slap||beat.pop||beat.rasgueado,'picking'],[beat.crescendo||beat.fade,'dynamics']])if(condition)effects.add(label);
+const brushCourses=[...new Set(beat.notes.filter(n=>n.isStringed&&!n.isTieDestination).map(n=>n.string))];
+brushCourses.sort((a,b)=>[2,4].includes(beat.brushType)?a-b:b-a);
+const brushIncrement=brushCourses.length>1&&Number.isFinite(beat.brushDuration)&&beat.brushDuration>0?Math.floor(beat.brushDuration/(brushCourses.length-1)):0;
 for(const n of beat.notes) {
 if(++count>60000)throw new Error('Trop de notes Guitar Pro.');
 const id=n.realValue;
@@ -84,6 +87,34 @@ if(seen.has(key) && (n.isTieOrigin||n.isTieDestination))warnings.add('Certaines 
 seen.add(key);
 for(const [condition,label] of [[n.hasBend,'bend'],[n.slideInType||n.slideOutType,'slide'],[n.vibrato,'vibrato'],[n.ornament||n.trillValue>=0,'ornament'],[n.isLetRing,'letRing'],[n.isPalmMute&&(staff.isPercussion||programAt(common.tick)<24||programAt(common.tick)>31),'palmMute'],[n.harmonicType,'harmonic'],[n.isDead,'dead'],[n.isHammerPullOrigin||n.isHammerPullDestination||n.isStaccato||n.accentuated,'picking']])if(condition)effects.add(label);
 const markings={};
+const techniques=[];
+if(n.isDead||beat.deadSlapped)techniques.push('dead');
+for(const name of ['tap','slap','pop'])if(beat[name])techniques.push(name);
+if(beat.rasgueado)techniques.push('rasgueado');
+if(n.isLetRing||beat.isLetRing)techniques.push('let-ring');
+if(techniques.length||n.harmonicType||beat.tremoloPicking||beat.brushType){
+const source={version:1,techniques};
+if(n.isStringed){
+const geometry={course:staff.tuning.length+1-n.string,tuning:[...staff.tuning],capo:staff.capo||0,fret:n.fret};
+if(geometry.tuning.length>=1&&geometry.tuning.length<=12&&geometry.tuning.every(p=>Number.isInteger(p)&&p>=0&&p<=127)&&
+Number.isInteger(geometry.course)&&geometry.course>=1&&geometry.course<=geometry.tuning.length&&Number.isInteger(geometry.capo)&&geometry.capo>=0&&geometry.capo<=24&&
+Number.isInteger(geometry.fret)&&geometry.fret>= -1&&geometry.fret<=36&&geometry.tuning[geometry.course-1]+geometry.capo<=127)source.string=geometry;
+else warnings.add('Géométrie de corde Guitar Pro incomplète : hauteur notée conservée sans déduire une corde.');
+}
+if(n.harmonicType){source.harmonicType=n.harmonicType;source.harmonicValue=n.harmonicValue;}
+if(beat.tremoloPicking){source.tremoloMarks=beat.tremoloPicking.marks;source.tremoloStyle=beat.tremoloPicking.style;}
+if(beat.brushType){source.brushType=beat.brushType;source.brushQuarters=beat.brushDuration/ppq;}
+markings.guitarSource=source;
+}
+if(brushIncrement&&!n.isTieDestination&&n.isStringed){
+const delay=brushCourses.indexOf(n.string)*brushIncrement;
+if(delay>=0&&delay<common.duration)markings.attack=delay;
+else warnings.add('Balayage Guitar Pro dépassant la durée de sa note ; attaque écrite conservée.');
+}
+if([1,2].includes(n.vibrato)||[1,2].includes(beat.vibrato)){
+const value=n.vibrato||beat.vibrato;
+markings.vibratoStyle=(n.vibrato?'note-':'beat-')+(value===2?'wide':'slight');
+}
 if(n.isPalmMute&&!staff.isPercussion)markings.palmMute=true;
 if(n.isStaccato||n.accentuated)markings.articulations=[...(n.isStaccato?['staccato']:[]),...(n.accentuated===2?['strong-accent']:n.accentuated===1?['accent']:[])];
 if(n.slideTarget&&n.isStringed&&n.string<=16)markings.slideStart=n.string;

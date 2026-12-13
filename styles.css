@@ -604,3 +604,28 @@ textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid var(--acc
 .accompaniment-group>summary{cursor:pointer;min-height:44px;align-content:center;font-weight:700}
 .accompaniment-group:not([open])>:not(summary){display:none}
 .accompaniment-group[open]>summary{margin-bottom:.5rem}
+
+.instrument-explorer>.primary-actions{grid-column:1/-1}
+
+/**/
+html body:has(.score-screen[data-score-page]),
+html body:has(.score-screen[data-score-page])::before,
+html body:has(#accompaniment-screen),
+html body:has(#accompaniment-screen)::before {
+  background-image: none;
+}
+
+
+/**/
+html:has(.score-screen[data-score-page="reader"] #score-harmonize:focus),
+html:has(.score-screen[data-score-page="reader"] #score-harmonize:focus) body {
+  overflow-anchor: none;
+}
+
+
+.score-screen .score-reader-page,
+.score-screen .score-reader-page .score-main-controls,
+.score-screen .score-reader-page .score-control,
+.score-screen .score-reader-page .score-settings .score-block {
+  grid-template-columns: minmax(0, 1fr);
+}
