@@ -104,21 +104,7 @@ body{
   min-height:100%;
   margin:0;
   color:var(--text);
-  background:
-    radial-gradient(circle at var(--ambient-a-x,8%) var(--ambient-a-y,-8%),color-mix(in srgb,var(--accent) 18%,transparent) 0,transparent 34rem),
-    radial-gradient(circle at var(--ambient-b-x,100%) var(--ambient-b-y,12%),color-mix(in srgb,var(--accent-2) 14%,transparent) 0,transparent 31rem),
-    repeating-linear-gradient(94deg,transparent 0 31px,color-mix(in srgb,var(--text) 2%,transparent) 32px),
-    var(--bg);
-}
-body::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  opacity:.30;
-  background-image:radial-gradient(circle at center,color-mix(in srgb,var(--text) 12%,transparent) 0 .55px,transparent .8px);
-  background-size:9px 9px;
+  background:var(--bg);
 }
 img{display:block;max-width:100%;height:auto}
 button,select,input{font:inherit;min-width:0}
@@ -400,7 +386,6 @@ select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 1
 
 @media(prefers-contrast:more){
   :root{--line:currentColor;--line-strong:currentColor}
-  body{background:var(--bg)}
   .card,.home-hero,.lab-category,.lab-tool,button,select{box-shadow:none;border-width:2px}
   .notice,.lead,.counter{color:var(--text)}
 }
@@ -423,9 +408,8 @@ select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 1
 }
 
 @media(prefers-reduced-transparency:reduce){
-  body{background:var(--bg)}
   .hero-paper{display:none}
-  body::before,.hero-media::after{display:none}
+  .hero-media::after{display:none}
   .card,.home-hero,.lab-category,.action-card,.action-card.strong{background:var(--surface)}
   .action-card,.action-card.strong{color:var(--text);border-color:var(--line)}
   .action-card .action-meta,.action-card .action-kicker{color:var(--text)}
@@ -538,33 +522,6 @@ select{width:100%;border:1px solid var(--line);border-radius:14px;padding:11px 1
 @media(prefers-reduced-motion:reduce){.hero-live.visual-motion .hero-settle-a,.hero-live.visual-motion .hero-settle-b{animation:none!important}}
 
 
-html[data-visual-route^="rhythm"] body,
-html[data-visual-route="labRhythm"] body{
-  background:
-    radial-gradient(ellipse at 12% -5%,color-mix(in srgb,var(--accent) 28%,transparent) 0,transparent 35rem),
-    repeating-linear-gradient(90deg,transparent 0 47px,color-mix(in srgb,var(--accent-2) 7%,transparent) 48px 49px),
-    var(--bg);
-}
-html[data-visual-route^="vocal"] body,
-html[data-visual-route="labMelody"] body{
-  background:
-    radial-gradient(ellipse at 88% 0,color-mix(in srgb,var(--accent-2) 24%,transparent) 0,transparent 39rem),
-    radial-gradient(ellipse at 5% 90%,color-mix(in srgb,var(--accent) 16%,transparent) 0,transparent 34rem),
-    var(--bg);
-}
-html[data-visual-route^="lab"] body{
-  background:
-    radial-gradient(circle at 82% 8%,color-mix(in srgb,var(--accent-2) 22%,transparent) 0,transparent 33rem),
-    repeating-linear-gradient(135deg,transparent 0 57px,color-mix(in srgb,var(--text) 3%,transparent) 58px 59px),
-    var(--bg);
-}
-html[data-visual-route="progress"] body{
-  background:
-    linear-gradient(115deg,color-mix(in srgb,var(--accent-2) 9%,transparent),transparent 42%),
-    repeating-linear-gradient(0deg,transparent 0 63px,color-mix(in srgb,var(--accent) 5%,transparent) 64px 65px),
-    var(--bg);
-}
-html[data-visual-route="settings"] body{background:radial-gradient(circle at 50% -12%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 32rem),var(--bg)}
 html[data-visual-route^="rhythm"] .orb{border-radius:50%;box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 7%,transparent),0 0 68px color-mix(in srgb,var(--accent-2) 25%,transparent)}
 html[data-visual-route^="vocal"] .orb{border-radius:38% 62% 58% 42%/55% 45% 55% 45%;box-shadow:0 18px 65px color-mix(in srgb,var(--accent) 24%,transparent)}
 html[data-visual-route^="rhythm"] .action-card,
@@ -606,15 +563,6 @@ textarea:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid var(--acc
 .accompaniment-group[open]>summary{margin-bottom:.5rem}
 
 .instrument-explorer>.primary-actions{grid-column:1/-1}
-
-/**/
-html body:has(.score-screen[data-score-page]),
-html body:has(.score-screen[data-score-page])::before,
-html body:has(#accompaniment-screen),
-html body:has(#accompaniment-screen)::before {
-  background-image: none;
-}
-
 
 /**/
 html:has(.score-screen[data-score-page="reader"] #score-harmonize:focus),

@@ -2,7 +2,17 @@
 
 Pour commencer, ouvrez « Séance du jour », écoutez l’exemple, puis choisissez une réponse. Le parcours alterne découvertes et révisions : retrouvez les questions à revoir ou choisissez une priorité dans « Réglages ». Les modules additionnels sont activés par défaut. Vous pouvez y régler le jazz, les styles rythmiques, l’expression, les musiques du monde et les micro-intervalles. Certaines priorités commencent par des bases à préparer. Au fil des questions, vous écoutez le sens d’un intervalle, la basse d’un accord, le contour d’une phrase, une pulsation ou le retour d’une section, dans des contextes variés.
 
-« Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix manque, le texte reste affiché et la musique démarre. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Ce mode s’arrête si la voix ne fonctionne pas. Si la voix s’interrompt, le bilan conserve les écoutes dont la réponse a été annoncée en entier. Arrêter avant la première réponse complète laisse le compteur de séances inchangé.
+« Son et voix » permet de régler le volume, le tempo et les annonces. Avec « Dire la consigne au lancement » activé, la consigne précède la musique des lectures guidées ; si la voix manque, le texte reste affiché et la musique démarre. Pour écouter sans répondre, « Mains libres » enchaîne la question, l’exemple, un temps de réflexion et la réponse. Avec une voix française locale, l’exercice est compté après la réponse prononcée. Sans voix locale, la consigne et la réponse restent affichées et sont transmises au lecteur d’écran ; le bilan compte les corrigés présentés, sans pouvoir vérifier la fin de leur lecture. Si une voix locale commence puis échoue ou s’interrompt, la séance s’arrête et conserve les exercices déjà terminés. Arrêter avant le premier exercice compté laisse le nombre de séances inchangé.
+
+## Reprendre le chant avec la 11.104
+
+Dans « Chanter un morceau », le modèle commence après le titre de la phrase. Si vous interrompez la préparation ou quittez l’application pendant cette écoute, le retour ne relance pas le modèle tout seul. Choisissez une écoute pour reprendre. « Arrêter le son » garde son effet pendant le chargement ; si vous choisissez « Écouter le morceau entier », cette écoute reste prioritaire à la fin du chargement des outils.
+
+Les commandes de phrase restent indisponibles pendant leur préparation, puis deviennent utilisables. Reprendre un morceau retrouve la phrase sélectionnée. Une reprise récente peut réutiliser le morceau déjà préparé dans le même onglet ; sinon le calcul habituel reprend avec sa recette enregistrée.
+
+Dans un entraînement vocal, « Écouter la phrase à reproduire » joue le modèle du bloc choisi. Quitter l’application interrompt aussi ce guide. À votre retour, vous pouvez le réécouter. La pause de l’entraînement principal conserve sa position.
+
+La reprise d’un passage MusicXML conserve l’avancement du vibrato des notes tenues qui commencent avant le passage. Le titre du morceau chanté reste en place pendant la préparation ; les commandes ramènent ensuite le focus à la phrase ou aux réglages concernés.
 
 ## Écouter les changements de la 11.103
 
